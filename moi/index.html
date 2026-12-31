@@ -405,7 +405,7 @@ kbd.dai{min-width:90px}
         if (kho) kho.put(url, new Response(raw.slice(0))).catch(() => {});
       } catch (e) { if (lan >= 2) throw e; await new Promise((k) => setTimeout(k, 800 * (lan + 1))); }
     }
-    da[ten] = can[ten]; ve(); return gz ? new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : raw;
+    da[ten] = can[ten]; ve(); const dau = new Uint8Array(raw, 0, 2); return gz && dau[0] === 31 && dau[1] === 139 ? new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : raw;
   }
   const BD = window.BD, co = new Set(); let engine = null;
   const goi = (v, g) => [`san${v}.pck`, `san${v}_${g}.pck`];
