@@ -4837,8 +4837,11 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.gi
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) { /* bỏ qua */ } el.classList.add('nhan'); held.set(u, el); Sound.init(); down(); });
     el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); el.addEventListener('lostpointercapture', u);
   };
-  bind($('nutSut'), shootDown, shootUp);
-  bind($('nutChuyen'), passDown, passUp);
+  // (v37) Anh Nam: "nút cướp bóng và nút đổi người nên thay cho nhau". Khi không có bóng: nút to ở góc phải là ĐỔI NGƯỜI, nút bên trái là CƯỚP.
+  // Ngón bấm theo nhãn đang hiện; nhả tay thì nhả đúng việc đã bấm dù nhãn vừa đổi. BAM ghi theo chỗ bấm để giành được bóng là không sút, chuyền nhầm.
+  const haiViec = (cho, co, thu) => { let f = null; return [() => { const d = lastMode === 'def'; f = d ? thu : co; f[0](); if (d) { BAM.sut = BAM.chuyen = -9; BAM[cho] = gt; } }, () => { if (f) f[1](); f = null; }]; };
+  bind($('nutSut'), ...haiViec('sut', [shootDown, shootUp], [passDown, passUp]));
+  bind($('nutChuyen'), ...haiViec('chuyen', [passDown, passUp], [shootDown, () => { input.giuCuop = false; }]));
   bind($('nutXoac'), lobDown, lobUp);
   bind($('nutKhe'), throughDown, throughUp);
   bind($('nutLua'), trickDown);
@@ -6603,8 +6606,8 @@ const nhanHinh = (h, chu) => `<div class="hinhNut"><svg viewBox="0 0 24 24" fill
 let lastGon = null, lastKhe = false;
 function nhanGon(mode, gk, gkD) {
   const def = mode === 'def';
-  $('nutSut').innerHTML = gk ? nhanHinh('bong', 'PHÁT BÓNG') : def ? nhanHinh('cuop', 'CƯỚP') : mode === 'head' ? nhanHinh('dau', 'ĐÁNH ĐẦU') : nhanHinh('sut', 'SÚT');
-  $('nutChuyen').innerHTML = def ? nhanHinh('doi', 'ĐỔI NGƯỜI') : gk || mode === 'thr' ? nhanHinh('chuyen', 'NÉM') : nhanHinh('chuyen', 'CHUYỀN'); $('nutChuyen').classList.remove('khe');
+  $('nutSut').innerHTML = gk ? nhanHinh('bong', 'PHÁT BÓNG') : def ? nhanHinh('doi', 'ĐỔI NGƯỜI') : mode === 'head' ? nhanHinh('dau', 'ĐÁNH ĐẦU') : nhanHinh('sut', 'SÚT');
+  $('nutChuyen').innerHTML = def ? nhanHinh('cuop', 'CƯỚP') : gk || mode === 'thr' ? nhanHinh('chuyen', 'NÉM') : nhanHinh('chuyen', 'CHUYỀN'); $('nutChuyen').classList.remove('khe');
   $('nutXoac').innerHTML = def ? nhanHinh('xoac', 'XOẠC') : gk ? nhanHinh('bong', 'NÉM XA') : mode === 'thr' ? nhanHinh('bong', 'NÉM BỔNG') : mode === 'cross' ? nhanHinh('bong', 'TẠT') : mode === 'chip' ? nhanHinh('bong', 'SÚT BỔNG') : nhanHinh('bong', 'BỔNG');
   $('nutLua').innerHTML = gkD ? nhanHinh('dat', 'ĐẶT BÓNG') : nhanHinh('lua', 'LỪA');
 }
@@ -6629,7 +6632,7 @@ function updateHUD() {
   // Nút bấm đổi theo tình huống (6 kiểu):
   //  ball: có bóng → SÚT / CHUYỀN / BỔNG / KHE        set: tới lượt đá bóng chết → như trên, nhưng đá theo mũi tên
   //  pen : phạt đền → chỉ còn nút SÚT                 head / one: bóng đang bay / lăn tới con → SÚT đánh đầu / 1 chạm,
-  //  def : không có bóng → CƯỚP / ĐỔI NGƯỜI / XOẠC          CHUYỀN 1 chạm, ẩn nút XOẠC
+  //  def : không có bóng → ĐỔI NGƯỜI (chỗ nút SÚT) / CƯỚP (chỗ nút CHUYỀN) / XOẠC          CHUYỀN 1 chạm, ẩn nút XOẠC
   const c = controlled, hasBall = !!(c && ball.owner === c);
   const sh = hasBall && c.setUntil > gt, inc = !hasBall && !demo && incomingBall(c);
   // (v19c) thêm: gkh… – thủ môn đội nhà cầm bóng trên tay (P: được PHÁT BÓNG, D: được ĐẶT BÓNG xuống rê);
@@ -6641,10 +6644,11 @@ function updateHUD() {
   if (mode !== lastMode || nutGon() !== lastGon) {
     lastMode = mode; lastGon = nutGon(); document.body.classList.toggle('nutGon', lastGon);
     const gk = gkH, gkP = gk && mode.includes('P'), gkD = gk && mode.includes('D'), bm = mode === 'ball' || mode === 'cross' || mode === 'chip';
-    const sut = gk ? 'PHÁT BÓNG<small>giữ = xa</small>' : ({ pen: 'SÚT<small>phạt đền</small>', head: 'SÚT<small>đánh đầu</small>', one: 'SÚT<small>1 chạm</small>', def: 'CƯỚP<small>bóng</small>' }[mode] || 'SÚT<small>giữ = mạnh</small>');
+    const sut = gk ? 'PHÁT BÓNG<small>giữ = xa</small>' : ({ pen: 'SÚT<small>phạt đền</small>', head: 'SÚT<small>đánh đầu</small>', one: 'SÚT<small>1 chạm</small>', def: 'ĐỔI<br>NGƯỜI' }[mode] || 'SÚT<small>giữ = mạnh</small>');
     $('nutSut').innerHTML = `<div>${sut}</div>`;
     $('nutSut').classList.toggle('thu', mode === 'def');
-    $('nutChuyen').innerHTML = mode === 'def' ? '<div>ĐỔI<br>NGƯỜI</div>' : (mode === 'head' || mode === 'one') ? '<div>CHUYỀN<small>1 chạm</small></div>'
+    $('nutChuyen').classList.toggle('thu', mode === 'def');
+    $('nutChuyen').innerHTML = mode === 'def' ? '<div>CƯỚP<small>giữ = áp sát</small></div>' : (mode === 'head' || mode === 'one') ? '<div>CHUYỀN<small>1 chạm</small></div>'
       : gk ? '<div>NÉM<small>giữ = mạnh</small></div>' : mode === 'thr' ? '<div>NÉM<small>giữ = xa</small></div>' : '<div>CHUYỀN<small>giữ = mạnh</small></div>';
     $('nutChuyen').classList.toggle('an', mode === 'pen');
     $('nutSut').classList.toggle('an', mode === 'thr' || (gk && !gkP));   // ném biên / phát bóng futsal: không có nút SÚT
@@ -7137,17 +7141,17 @@ function guidePages() {
 <tr><td>🔵 <b>CHUYỀN</b></td><td><b>Nhấn nhanh</b>: chuyền tới chân bạn theo hướng đang chạy. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống sau lưng đối phương cho bạn chạy tới.</td></tr>
 <tr><td>🟢 <b>BỔNG</b></td><td>Bóng bay bổng <b>đúng hướng kéo cần</b>, giữ càng lâu bay càng xa (vòng trắng trên sân báo chỗ rơi). Hướng về khung thành đội bạn thì nút đổi thành <b>SÚT BỔNG</b>, ở cánh thì thành <b>TẠT</b>.</td></tr>
 <tr><td>🟡 <b>LỪA</b></td><td>Lừa qua người, game tự chọn động tác hợp tình huống. Nút nhấp nháy là lúc bấm dễ qua người nhất.</td></tr>
-<tr><td>🟢 <b>CƯỚP</b></td><td>Khi đội bạn có bóng, nút SÚT đổi thành CƯỚP: <b>đứng sát</b> bạn đang giữ bóng rồi bấm.</td></tr>
-<tr><td>🔵 <b>ĐỔI NGƯỜI</b></td><td>Khi mình không có bóng: chuyển sang điều khiển bạn khác ở gần bóng hơn.</td></tr>
+<tr><td>🟢 <b>CƯỚP</b></td><td>Khi đội bạn có bóng, nút CHUYỀN đổi thành CƯỚP. <b>Giữ nút</b>: cầu thủ tự chạy áp sát rồi lấy bóng.</td></tr>
+<tr><td>🔵 <b>ĐỔI NGƯỜI</b></td><td>Khi mình không có bóng, nút SÚT to ở góc phải đổi thành ĐỔI NGƯỜI: bấm để điều khiển bạn khác ở gần bóng hơn.</td></tr>
 <tr><td>🟣 <b>XOẠC</b></td><td><b>Lao người</b> tới cướp bóng từ xa 2–3 bước. Xoạc trượt sẽ ngã một chút; xoạc <b>từ phía sau</b> dễ bị thổi phạt.</td></tr>
 <tr><td>⏸ 🔊</td><td>Tạm dừng trận; bật/tắt âm thanh.</td></tr>
 </table><p>Muốn dùng bộ 6 nút cũ: màn hình chính, mục <b>Tuỳ chọn</b>, dòng <b>Nút bấm</b>.</p>` : `${SVG_DIEN_THOAI}<table>
 <tr><td>🕹 <b>Cần điều khiển</b></td><td>Đặt ngón tay vào nửa trái màn hình rồi kéo về hướng muốn chạy.</td></tr>
 <tr><td>🔴 <b>SÚT</b></td><td>Khi có bóng. Chạm nhanh: sút nhẹ. <b>Giữ lâu rồi thả ra</b>: sút mạnh (thanh lực ở dưới màn hình).</td></tr>
-<tr><td>🟢 <b>CƯỚP</b></td><td>Khi đội bạn có bóng, nút SÚT đổi thành CƯỚP: <b>đứng sát</b> bạn đang giữ bóng rồi bấm.</td></tr>
+<tr><td>🟢 <b>CƯỚP</b></td><td>Khi đội bạn có bóng, nút CHUYỀN đổi thành CƯỚP. <b>Giữ nút</b>: cầu thủ tự chạy áp sát rồi lấy bóng.</td></tr>
 <tr><td>🟣 <b>XOẠC</b></td><td>Chỉ hiện khi mình không có bóng: <b>lao người</b> tới cướp bóng từ xa 2–3 bước. Xoạc trượt sẽ ngã một chút; xoạc <b>từ phía sau</b> dễ bị thổi phạt.</td></tr>
 <tr><td>🔴 <b>SÚT</b> khi bóng<br>đang tới</td><td>Bóng bổng hoặc đường chuyền đang tới con: nút đổi thành <b>SÚT đánh đầu / 1 chạm</b>, nút XOẠC ẩn đi. Bấm trước khi bóng tới (vòng dưới chân chuyển cam), bóng tới là cầu thủ đá luôn. Bấm <b>CHUYỀN</b> thì chuyền 1 chạm.</td></tr>
-<tr><td>🔵 <b>CHUYỀN</b></td><td>Chuyền cho bạn cùng đội theo hướng đang chạy, bạn nhận sẽ tự chạy ra đón. <b>Nhấn nhanh</b>: bóng vừa đủ tới bạn; <b>giữ lâu rồi thả</b>: bóng đi căng hơn (xem thanh lực). Khi không có bóng: nút đổi thành <b>ĐỔI NGƯỜI</b>.</td></tr>
+<tr><td>🔵 <b>CHUYỀN</b></td><td>Chuyền cho bạn cùng đội theo hướng đang chạy, bạn nhận sẽ tự chạy ra đón. <b>Nhấn nhanh</b>: bóng vừa đủ tới bạn; <b>giữ lâu rồi thả</b>: bóng đi căng hơn (xem thanh lực). Khi không có bóng, nút SÚT đổi thành <b>ĐỔI NGƯỜI</b>.</td></tr>
 <tr><td>🟣 <b>BỔNG</b></td><td>Khi có bóng: đá bổng <b>đúng hướng kéo cần</b>, giữ càng lâu bay càng xa (vòng trắng trên sân báo chỗ rơi). Hướng về khung thành đội bạn thì nút đổi thành <b>SÚT BỔNG</b>; ở cánh gần khung thành thì thành <b>TẠT</b>: tạt bóng vào vòng cấm (vòng cam chỉ chỗ tạt).</td></tr>\n<tr><td>⚪ <b>KHE</b></td><td>Chọc khe: game tự tìm khoảng trống sau lưng hậu vệ đội bạn, chuyền vào đó để bạn mình chạy tới nhận. Giữ càng lâu bóng đi càng xa, càng căng.</td></tr><tr><td>🟡 <b>LỪA</b></td><td>Khi có bóng: <b>lừa qua người</b>, game tự chọn động tác hợp tình huống (xem trang <b>Lừa bóng qua người</b>). Đường chuyền đang lăn tới: <b>giả vờ đỡ bóng</b>. Nút <b>sáng lên</b> là đúng lúc lừa.</td></tr>\n<tr><td>🟠 <b>NHANH</b></td><td>Giữ nút để chạy nhanh hơn.</td></tr>\n<tr><td>⬜ Nút 4 góc<br>(trên, bên phải)</td><td>Bật / tắt <b>toàn màn hình</b> (iPad, máy tính bảng). Bấm VÀO SÂN là game tự vào toàn màn hình.</td></tr>
 <tr><td>⏸ 🔊</td><td>Tạm dừng trận; bật/tắt âm thanh.</td></tr>
 </table><p>Nên <b>xoay ngang</b> máy để nhìn được rộng sân hơn.</p>`,
@@ -7631,7 +7635,7 @@ if (/fps/.test(location.hash)) {
 /* ---------- GIAO DIỆN MỚI: 3 thẻ của màn hình chính, chọn khung cảnh, chọn giờ đá ---------- */
 {
   const tabs = $('theMenu'); if (tabs) for (const b of tabs.children) b.onclick = () => { for (const q of tabs.children) { q.classList.toggle('chon', q === b); $('to-' + q.dataset.t).classList.toggle('an', q !== b); } };
-  const CANH = [[1, 'Sân trường giữa phố Hà Nội'], [2, 'Sân cỏ nhân tạo trong phố'], [3, 'Sân làng quê Bắc Bộ'], [4, 'Sân vận động lớn']], el = $('chonCanh'), gio = $('chonGio');
+  const CANH = [[1, 'Sân trường giữa phố Hà Nội'], [2, 'Sân cỏ nhân tạo trong phố'], [3, 'Sân gạch đình làng'], [4, 'Sân vận động lớn']], el = $('chonCanh'), gio = $('chonGio');
   const ve = () => { if (el) [...el.children].forEach((b, i) => { const v = CANH[i][0]; b.classList.toggle('chon', v === BD.venue); if (CO.includes(v)) b.style.backgroundImage = `url(anh/san${v}_${BD.gio}.jpg)`; }); if (gio) for (const b of gio.children) b.classList.toggle('chon', b.dataset.v === BD.gio); };
   const doi = () => { saveSettings(); ve(); if (BD.moSan) BD.moSan(BD.venue, BD.gio); };
   if (el) for (const [v, ten] of CANH) { const b = document.createElement('button'), co = CO.includes(v); b.innerHTML = `<span>${ten}</span>${co ? '' : '<i>Đang làm</i>'}`; b.disabled = !co; b.onclick = () => { if (settings.venue !== v) { settings.venue = v; doi(); } }; el.appendChild(b); }
