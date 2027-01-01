@@ -1744,6 +1744,8 @@ if (settings.rosterV !== 21) {
   settings.names = DEFAULT_NAMES.slice(); settings.girls = DEFAULT_NAMES.map(() => false); settings.rosterV = 21;
   try { localStorage.setItem('bongda_times_school', JSON.stringify(settings)); } catch (e) { /* bỏ qua */ }
 }
+// (v42) cách vẽ đã nhẹ hơn nhiều: bỏ bậc đồ hoạ mà máy từng phải hạ xuống ở bản cũ, để bắt đầu lại từ bậc vừa
+if (settings.gfxV !== 42) { settings.gfxV = 42; delete settings.gfxBac; delete settings.toc; try { localStorage.setItem('bongda_times_school', JSON.stringify(settings)); } catch (e) { /* bỏ qua */ } }
 if (!Array.isArray(settings.girls) || settings.girls.length < 5) settings.girls = DEFAULT_NAMES.map(() => false);
 // Bản cũ lưu 5 tên (sân 5 người): thêm tên mặc định cho 2 bạn mới của sân 7, giữ nguyên 5 tên con đã đặt
 while (settings.names.length < DEFAULT_NAMES.length) settings.names.push(DEFAULT_NAMES[settings.names.length]);
@@ -7253,8 +7255,10 @@ function updateGfxLabel() {
 // BẬC ĐỒ HOẠ 0..5 (Godot đọc ở F[1]): số điểm ảnh, khử răng cưa, độ nét bóng đổ tăng dần. Chọn tay: Thấp = 1, Vừa = 3, Cao = 5.
 // Tự động: khởi đầu bậc 3 (máy cảm ứng) hoặc 4, cứ 3 giây trong trận đo 1 lần: dưới 52 hình/giây thì hạ 1 bậc, đều 58–60 trong
 // 15 giây thì thử lên 1 bậc; lên mà tụt nhịp thì quay lại và khoá, để hình luôn mượt mà vẫn nét nhất có thể.
-const BAC_TAY = { low: 1, medium: 3, high: 5 }, perf = { t: 0, n: 0, tre: 0, fast: 0, lowered: false, bac: -1, truoc: 0, thu: 0, tran: 5, khoa: false, nghi: 0 };
-const bacDoHoa = () => { if (settings.gfx !== 'auto') return BAC_TAY[settings.gfx] ?? 3; if (perf.bac < 0) perf.bac = Number.isInteger(settings.gfxBac) ? clamp(settings.gfxBac, 0, 5) : (isTouch ? 3 : 4); return perf.bac; };
+// (v42) Máy cảm ứng: tự động chỉ lên tới bậc 3. Máy tính bảng không có quạt, chạy sát sức thì sau vài phút nóng lên, tự giảm tốc và giật; để dư gần nửa sức thì mượt suốt trận.
+// Muốn nét hơn vẫn chọn tay được mức Cao trong Tuỳ chọn.
+const BAC_TAY = { low: 1, medium: 3, high: 5 }, perf = { t: 0, n: 0, tre: 0, fast: 0, lowered: false, bac: -1, truoc: 0, thu: 0, tran: isTouch ? 3 : 5, khoa: false, nghi: 0 };
+const bacDoHoa = () => { if (settings.gfx !== 'auto') return BAC_TAY[settings.gfx] ?? 3; if (perf.bac < 0) perf.bac = Number.isInteger(settings.gfxBac) ? clamp(settings.gfxBac, 0, perf.tran) : (isTouch ? 3 : 4); return perf.bac; };
 function doiBac(b) { perf.bac = settings.gfxBac = clamp(b, 0, 5); perf.nghi = 1.5; perf.fast = 0; saveSettings(); updateGfxLabel(); }
 /* (v41) ĐO BẰNG SỐ HÌNH BỊ TRỄ thay cho số hình trung bình: màn hình 60 nhịp/giây mà cứ vài hình lại trễ 1 nhịp thì trung bình vẫn 54 hình/giây nhưng mắt thấy giật.
    Đo ngay từ màn hình chính (trận nền cũng vẽ đủ cảnh) nên lúc vào trận đã ở đúng bậc, không phải vừa đá vừa hạ dần. */
@@ -7940,6 +7944,14 @@ const BD = (() => {
     o = oF; for (const q of confetti) { const m = q.m, v = q.life > 0 ? 1 : 0; compose(tmp, m.position, m.quaternion); for (let i = 0; i < 12; i++) F[o + i] = (i % 4 === 3 ? 1 : v) * tmp[i]; o += 12; }
     return U8;
   }
+  // (v42) CỠ KHUNG VẼ: Godot vẽ thẳng vào khung có đúng số điểm ảnh của bậc đồ hoạ, trình duyệt phóng lên kín màn hình (bộ phận ghép hình của máy vốn vẫn làm việc này nên
+  // không tốn thêm). Trước đây khung luôn to bằng màn hình (iPad 3,9 triệu điểm), Godot vẽ nhỏ rồi tự phóng, chép thêm 2 lượt mới ra màn hình: riêng phần đó mất gần 40% công của
+  // bộ xử lý hình. Gọi ở ĐẦU mỗi nhịp, trước khi Godot vẽ (đổi cỡ khung là khung bị xoá trắng, đổi sau khi vẽ thì màn hình nháy)
+  const DIEM = [0.85e6, 1.25e6, 1.75e6, 2.3e6, 3.1e6, 4.6e6], khung = $('c');
+  function coKhung() {
+    const r = window.devicePixelRatio || 1, px = innerWidth * innerHeight * r * r; if (!(px > 0)) return; const k = r * Math.min(1, Math.sqrt(DIEM[bacDoHoa()] / px)), w = Math.max(2, Math.round(innerWidth * k)), h = Math.max(2, Math.round(innerHeight * k));
+    if (khung.width !== w || khung.height !== h) { khung.width = w; khung.height = h; }
+  }
   const roster = teams.map((t) => t.players.slice());         // danh sách gốc: người bị thẻ đỏ tạm rời đội vẫn được vẽ
   const hex = (h) => h;
   return {
@@ -7950,7 +7962,7 @@ const BD = (() => {
       co: KHAN_DUNG.map((s, i) => [i, s.co, ...s.k.C.rest[14], ...s.k.C.rest[13]]).filter((a) => a[1]).map((a) => [a[0], ...a.slice(2)]) }); },      // co: bạn cầm cờ: [thứ tự, bàn tay phải x y z, khuỷu x y z ở tư thế gốc]
     kits() { return JSON.stringify([...roster[0], ...roster[1]].map((p) => ({ n: p.name, row: p.t.idx * 11 + p.idx, ch: p.kid.ch, num: p.num, c: p.kid.palette, gk: !!p.isGK, t: p.team })).concat([{ n: '', num: '', c: REF.k.palette, gk: false, t: 2 }])); },
     tick(dt) { frame(dt); if (window.__raDa) window.__raDa(dt); if (luot % 30 === 0) Sound.canh && Sound.canh(BD.venue, BD.gio); const q = teams[0].score * 100 + teams[1].score; if (q !== tiSoCu) { tiSoCu = q; if ((want >> 1) === 4) kitVer++; } return pack(paused ? 0 : dt); },
-    pack, get venue() { return CO.includes(settings.venue) ? settings.venue : CO[0]; }, get gio() { return settings.gio === 'dem' ? 'dem' : 'ngay'; }, get want() { return want; }, set want(v) { want = v; }, note(t) { showNote(esc(t), 6); },
+    pack, coKhung, get venue() { return CO.includes(settings.venue) ? settings.venue : CO[0]; }, get gio() { return settings.gio === 'dem' ? 'dem' : 'ngay'; }, get want() { return want; }, set want(v) { want = v; }, note(t) { showNote(esc(t), 6); },
     // tên in lưng áo: vẽ bằng phông chữ của trang rồi gửi sang Godot (tên con tự đặt vẫn in được); nền đen chữ trắng, viền mờ để phóng to vẫn mịn
     names() { return NAMES.draw(); }, NW: NAMES.W, NH: NAMES.H, NR: NAMES.R,
   };
@@ -7959,7 +7971,7 @@ window.BD = BD;
 // ĐO NHỊP KHUNG HÌNH: thêm chữ fps vào sau dấu # của địa chỉ trang (…/#fps) thì góc dưới bên trái hiện số hình/giây, khung hình lâu nhất, bậc đồ hoạ
 if (/fps/.test(location.hash)) {
   const o = document.createElement('div'); o.style.cssText = 'position:fixed;left:8px;bottom:6px;z-index:99;font:600 14px/1.3 monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(o);
-  let t0 = performance.now(), truoc = t0, n = 0, lau = 0; const f = () => { const t = performance.now(); n++; lau = Math.max(lau, t - truoc); truoc = t; if (t - t0 >= 1000) { o.textContent = `${(n * 1000 / (t - t0)).toFixed(0)} hình/giây · lâu nhất ${lau.toFixed(0)} ms · bậc ${bacDoHoa()} · ${innerWidth}×${innerHeight}×${devicePixelRatio}`; t0 = t; n = 0; lau = 0; } requestAnimationFrame(f); }; f();
+  let t0 = performance.now(), truoc = t0, n = 0, lau = 0; const f = () => { const t = performance.now(); n++; lau = Math.max(lau, t - truoc); truoc = t; if (t - t0 >= 1000) { o.textContent = `${(n * 1000 / (t - t0)).toFixed(0)} hình/giây · lâu nhất ${lau.toFixed(0)} ms · bậc ${bacDoHoa()} · ${$('c').width}×${$('c').height}`; t0 = t; n = 0; lau = 0; } requestAnimationFrame(f); }; f();
 }
 
 /* ---------- GIAO DIỆN MỚI: 3 thẻ của màn hình chính, chọn khung cảnh, chọn giờ đá ---------- */
