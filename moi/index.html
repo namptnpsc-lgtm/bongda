@@ -78,6 +78,24 @@ svg.bt{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 .mauNhom{display:flex;gap:9px;flex-wrap:wrap}
 .mau{width:32px;height:32px;border-radius:50%;border:2px solid #fffdf7;box-shadow:0 0 0 1.5px #bfa46f;cursor:pointer;padding:0}
 .mau.chon{box-shadow:0 0 0 3px var(--do);transform:scale(1.08)}
+.tenAo{font-family:'Hiệu';font-size:22px;line-height:1.1;color:var(--do);text-align:center;margin:0 0 6px;letter-spacing:.02em}
+.dsAo{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.dsAo button,.kieuAo button{position:relative;border:none;background:rgba(255,253,247,.9);box-shadow:0 0 0 1.5px #d3bd90;border-radius:10px;padding:5px 3px 3px;cursor:pointer;min-width:0}
+.dsAo svg,.kieuAo svg{display:block;width:100%;height:auto;pointer-events:none}
+.dsAo button.chon,.kieuAo button.chon{box-shadow:0 0 0 3px var(--do),0 0 0 5px var(--vang);background:#fff}
+.dsAo i{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-weight:800;font-size:10px;color:#fff6dc;background:var(--do);border-radius:0 0 9px 9px;line-height:1.5}
+.nhanAo{font-weight:700;color:var(--nau);font-size:14px;margin:11px 0 6px}
+.kieuAo{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.kieuAo span{display:block;font-weight:700;font-size:10.5px;line-height:1.15;color:var(--muc);margin-top:2px;min-height:2.3em}
+.monAo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.monAo button{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:14px;border:1.5px solid #d3bd90;background:#fffdf7;color:var(--muc);border-radius:9px;padding:7px 4px;cursor:pointer}
+.monAo b{width:17px;height:17px;border-radius:5px;box-shadow:0 0 0 1.5px rgba(60,30,10,.45);flex:none}
+.monAo button.chon{background:var(--do);border-color:var(--do2);color:#fff6dc}
+.bangMau{display:grid;grid-template-columns:repeat(12,1fr);gap:7px;margin:9px 2px 4px}
+.bangMau button{aspect-ratio:1;border:2px solid #fffdf7;border-radius:50%;box-shadow:0 0 0 1.5px #bfa46f;cursor:pointer;padding:0;min-width:0}
+.bangMau button.chon{box-shadow:0 0 0 3px var(--do)}
+#nutXoayAo{display:none;position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;border:none;border-radius:12px;padding:13px 20px;font-weight:800;font-size:17px;color:#5a1a08;background:linear-gradient(#ffd75a,#eda91c);box-shadow:0 0 0 2px rgba(255,255,255,.5) inset,0 5px 0 #a86c08,0 9px 16px rgba(80,50,5,.3);cursor:pointer}
+body.phongAo #nutXoayAo{display:block}
 .chonNhom{display:flex;gap:6px;flex-wrap:wrap}
 .chonNhom button{font-weight:700;font-size:15px;border:1.5px solid #d3bd90;background:#fffdf7;color:var(--muc);border-radius:9px;padding:6px 13px;cursor:pointer}
 .chonNhom button.chon{background:var(--do);border-color:var(--do2);color:#fff6dc;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
@@ -184,6 +202,8 @@ kbd.dai{min-width:90px}
 .intro #goiYPhim,.intro #dieuKhien,.intro #hud,.intro #goiY,.intro #huongDa{display:none!important}
 .phatLai #goiYPhim,.phatLai #dieuKhien,.phatLai #goiY,.phatLai #huongDa,.phatLai #nhacNho{display:none!important}
 #phatLai{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:6;font-weight:800;letter-spacing:.06em;font-size:17px;color:#fff;background:var(--do);border-radius:8px;padding:6px 14px 6px 11px;display:flex;align-items:center;gap:9px;box-shadow:0 0 0 2px var(--vang)}
+#phatLai span{font-weight:600;letter-spacing:0;font-size:15px;color:#ffe9b8;border-left:1.5px solid rgba(255,255,255,.45);padding-left:9px}
+#nutDoiGoc{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(114px + env(safe-area-inset-top));font-weight:800;font-size:16px;color:#1b2a4e;background:var(--vang);border:0;border-radius:10px;padding:10px 15px;min-height:44px;cursor:pointer;z-index:6}
 #phatLai i{width:11px;height:11px;border-radius:50%;background:#ffe45e;animation:nhapNhay 1s infinite}
 @keyframes nhapNhay{50%{opacity:.25}}
 #nhanTen{position:fixed;left:0;top:0;will-change:transform;transform:translate(-50%,-100%);background:rgba(43,16,13,.88);color:#fff;font-weight:800;font-size:14.5px;line-height:1.25;padding:2px 11px;border-radius:8px;box-shadow:0 0 0 1.5px #ffd93b;pointer-events:none;white-space:nowrap}
@@ -223,6 +243,7 @@ kbd.dai{min-width:90px}
 #nutLua .hinhNut svg{filter:none}
 #canDe.nhanh{box-shadow:0 0 0 5px rgba(255,160,20,.95),0 0 26px 8px rgba(255,180,40,.55),inset 0 0 0 9px rgba(255,200,90,.16)}#canDe.nhanh #canNum{background:radial-gradient(circle at 38% 30%,#fff3d6,#ffb02e 70%,#e07b00)}
 #thanhLuc{position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,44vw);height:18px;border-radius:9px;background:rgba(30,10,8,.6);box-shadow:0 0 0 2px #ffe9b8;overflow:hidden;pointer-events:none}
+#vungVua{position:absolute;top:0;bottom:0;display:none;border:2.5px solid #fff;border-radius:7px;box-sizing:border-box;background:rgba(255,255,255,.14)}
 #thanhLuc div{height:100%;width:0;background:linear-gradient(90deg,#57c46b,#ffd23f 55%,#e2231a)}
 #goiYPhim{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:10px;background:var(--nen);border-radius:9px;padding:5px 12px;font-size:13px;font-weight:600;pointer-events:none;opacity:.92}
 #xoayNgang{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--nen);border-radius:9px;padding:5px 13px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
@@ -267,8 +288,9 @@ kbd.dai{min-width:90px}
 <div id="nhanTen" class="an"></div>
 <div id="theCauThu" class="an"><span class="so"></span><div class="nd"><b></b><small></small><i></i></div></div>
 <button id="nutBoQua" class="an">Bỏ qua ▸▸</button>
-<div id="phatLai" class="an"><i></i>PHÁT LẠI</div>
-<div id="thanhLuc" class="an"><div></div></div>
+<div id="phatLai" class="an"><i></i>PHÁT LẠI<span id="tenGoc"></span></div>
+<button id="nutDoiGoc" class="an">GÓC KHÁC ▸</button>
+<div id="thanhLuc" class="an"><div></div><i id="vungVua"></i></div>
 <div id="goiYPhim" class="an">⬅⬆➡⬇ chạy • giữ SPACE sút • K chuyền • SHIFT chạy nhanh • P dừng</div>
 <div id="goiY"><span class="bong">💡</span><span id="goiYChu"></span></div>
 <div id="huongDa" class="an"></div>
@@ -292,7 +314,7 @@ kbd.dai{min-width:90px}
 <div id="menu" class="lop">
   <div class="the">
     <div class="dau"><h1>BÓNG ĐÁ</h1><div class="ph">Times School</div><div class="phu" id="phuDe">Sân bóng mini 5 người • Đá với máy</div></div>
-    <div class="the3" id="theMenu"><button data-t="san" class="chon">Sân đấu</button><button data-t="doi">Đội bóng</button><button data-t="khac">Tuỳ chọn</button></div>
+    <div class="the3" id="theMenu"><button data-t="san" class="chon">Sân đấu</button><button data-t="ao">Trang phục</button><button data-t="doi">Đội bóng</button><button data-t="khac">Tuỳ chọn</button></div>
     <div class="to" id="to-san">
       <div class="canh" id="chonCanh"></div>
       <div class="ngayDem" id="chonGio">
@@ -303,9 +325,9 @@ kbd.dai{min-width:90px}
       <div class="hang"><label>Mức độ</label><div class="chonNhom" id="chonMucDo"></div></div>
       <div class="hang"><label>Thời gian</label><div class="chonNhom" id="chonPhut"></div></div>
     </div>
+    <div class="to an" id="to-ao"></div>
     <div class="to an" id="to-doi">
       <div class="hang"><label for="tenNha">Đội của con</label><input type="text" id="tenNha" maxlength="16"></div>
-      <div class="hang"><label>Màu áo</label><div class="mauNhom" id="chonMau"></div></div>
       <details id="khungTen">
         <summary>Tên cầu thủ đội mình</summary>
         <div id="dsTen"></div>
@@ -326,7 +348,7 @@ kbd.dai{min-width:90px}
       <label class="tuyChon"><input type="checkbox" id="chkGoiY"><span>Hiện gợi ý trong trận (nên bật khi mới chơi)</span></label>
       <label class="tuyChon"><input type="checkbox" id="chkPhatLai"><span>Phát lại bàn thắng (quay chậm, góc máy truyền hình)</span></label>
       <label class="tuyChon"><input type="checkbox" id="chkPhamLoi"><span>Luật phạm lỗi: xoạc, cướp bóng từ phía sau dễ bị thổi phạt (đá phạt, phạt đền)</span></label>
-      <div class="chuThich">Trò chơi do phụ huynh tự làm cho con chơi, không phải sản phẩm của Trường Tiểu học Times School. Khung cảnh, nhân vật dựng mô phỏng; tên biển hiệu cửa hàng do người làm tự đặt.</div>
+      <div class="chuThich">Trò chơi do phụ huynh tự làm cho con chơi, không phải sản phẩm của Trường Tiểu học Times School. Khung cảnh, nhân vật dựng mô phỏng; tên biển hiệu cửa hàng do người làm tự đặt. Logo Times Schools thuộc về nhà trường.</div>
     </div>
     <div class="chan">
       <button class="nutLon" id="nutBatDau">VÀO SÂN!</button>
@@ -337,6 +359,8 @@ kbd.dai{min-width:90px}
     </div>
   </div>
 </div>
+
+<button id="nutXoayAo" type="button">XEM MẶT SAU ÁO</button>
 
 <!-- Tạm dừng -->
 <div id="tamDung" class="lop mo an">
@@ -392,14 +416,14 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=d91bb4ef9a"></script>
+<script src="nao.js?v=69048beae0"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),
    (2) hiện 1 thanh tiến độ chung, (3) đổi sân / đổi ngày đêm chỉ tải thêm đúng gói hình còn thiếu. */
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[30675064,0,"839dd78f95"],"san1.pck":[6340676,0,"686ff8f7ce"],"san1_ngay.pck":[4076936,0,"b4a7fb6a81"],"san1_dem.pck":[2698140,0,"c0e5e6e5f6"],"san2.pck":[3651076,0,"32c25ea6a4"],"san2_ngay.pck":[2861608,0,"56096f8b72"],"san2_dem.pck":[1820284,0,"068079b3d3"],"san3.pck":[2570340,0,"db608210fb"],"san3_ngay.pck":[1926824,0,"3249371a8e"],"san3_dem.pck":[879356,0,"1a1eab15c5"],"san4.pck":[1070200,0,"bc3f4b8f39"],"san4_ngay.pck":[1443368,0,"809703b5ec"],"san4_dem.pck":[942940,0,"71f5d90bff"]},"san":[1,2,3,4]};
+  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[30742460,0,"32dd413137"],"san1.pck":[6340676,0,"686ff8f7ce"],"san1_ngay.pck":[4076936,0,"b4a7fb6a81"],"san1_dem.pck":[2698140,0,"c0e5e6e5f6"],"san2.pck":[3651076,0,"32c25ea6a4"],"san2_ngay.pck":[2861608,0,"56096f8b72"],"san2_dem.pck":[1820284,0,"068079b3d3"],"san3.pck":[2570340,0,"db608210fb"],"san3_ngay.pck":[1926824,0,"3249371a8e"],"san3_dem.pck":[879356,0,"1a1eab15c5"],"san4.pck":[1070200,0,"bc3f4b8f39"],"san4_ngay.pck":[1443368,0,"809703b5ec"],"san4_dem.pck":[942940,0,"71f5d90bff"]},"san":[1,2,3,4]};
   const bar = $('thanhTai').firstElementChild, chu = $('chuTai'), F0 = window.fetch.bind(window);
   const MEO = ['Giữ nút SÚT càng lâu thì bóng đi càng mạnh, nhưng giữ quá lâu bóng dễ bay vọt xà.', 'Bóng đang bay tới, bấm sẵn CHUYỀN để chuyền 1 chạm, bấm sẵn SÚT để vô lê hoặc đánh đầu.', 'Xoạc từ phía sau dễ bị thổi phạt. Hai thẻ vàng thành một thẻ đỏ, phải ra ngoài 1 phút.',
     'Bấm LỪA đúng lúc đối phương lao vào thì qua người dễ hơn.', 'Kéo cần về phía góc khung thành trước khi thả nút SÚT để chọn góc.', 'Đá biên, phạt góc: kéo cần xoay mũi tên, rồi bấm CHUYỀN hoặc BỔNG.', 'Đá luân lưu: khi làm thủ môn, kéo cần chọn hướng bay người trước lúc bóng được sút.', 'Giữ nút KHE lâu hơn để chọc khe xa hơn.'];

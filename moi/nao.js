@@ -637,6 +637,8 @@ const DT = (() => {
     return true;
   }
   const dangDa = (p) => !!(on && p && p.may && (p.may.da || p.may.S.act));          // đang chờ chân chạm bóng hoặc đang theo đà cú đá
+  // đổi cú đá đã ra lệnh mà chân chưa chạm bóng (bấm SÚT lần hai → sút căng, sệt). f(a): sửa các tham số của cú đá; trả về true nếu kịp
+  const suaDa = (p, fn, f) => { const s = on && p && p.may, q = s && (s.da || s.hen); if (!q || q.fn !== fn || q.sua) return false; q.sua = true; f(q.a); return true; };
   const choDa = (p) => !!(on && p && p.may && p.may.da);                            // đã ra lệnh, chân chưa chạm bóng
 
   /* ---------- SỨC CHẠY ----------
@@ -1256,6 +1258,7 @@ const DT = (() => {
   // ĐẦU NHÌN THEO BÓNG: ai không có bóng thì nhìn bóng; người đang dẫn bóng ngẩng nhìn phía trước, liếc xuống bóng mỗi lần sắp chạm; đang ngã, lộn, ăn mừng thì không
   function nhin(p, s) {
     const S = s.S, N = S.nhin || (S.nhin = { x: 0, y: 0, z: 0, w: 0 }), b = ball, B = b.mesh.position, A = S.act; let w = 0.92; N.x = B.x; N.y = B.y; N.z = B.z;
+    if (state === 'ao') { const c = camera.position; N.x = c.x; N.y = c.y; N.z = c.z; N.w = Math.abs(goc(Math.atan2(c.x - S.rx, c.z - S.rz) - S.ry)) < 1.3 ? 0.85 : 0; return; }                 // phòng thay đồ: nhìn vào máy quay
     if (MUNG.on || state === 'end' || state === 'half' || p.fallen > 0 || p.lunge > 0 || (A && A.nam) || MUNG.om === p) w = 0;
     else if (b.owner === p) { if (b.hands || (p.setUntil > gt && !A)) { const f = b.hands ? S.vy : p.face; N.x = S.vx + Math.sin(f) * 9; N.z = S.vz + Math.cos(f) * 9; N.y = 1.2; w = 0.7; } else if (A && A.d.loai === 'da') w = 0.95; else { const t = s.cham ? s.cham.tc - gt : 9, u = t < 0.22 ? 1 : 0, v = Math.hypot(p.vx, p.vz), di = v > 0.8, hx = di ? p.vx / v : Math.sin(p.face), hz = di ? p.vz / v : Math.cos(p.face); if (!u) { N.x = S.vx + hx * 7; N.z = S.vz + hz * 7; N.y = 0.9; } w = u ? 0.55 : 0.5; } }
     if (w > 0.9 && state !== 'play' && b.owner !== p) w = 0.6;                                          // lúc bóng chết: đầu vẫn hướng về bóng nhưng còn cử động riêng
@@ -1266,7 +1269,7 @@ const DT = (() => {
     for (let j = 0; j < MB; j++) { const o = j * 4; k.bones[j + 1].quaternion.set(q[o], q[o + 1], q[o + 2], q[o + 3]); }
     k.bones[1].position.set(P.h[0] * h, P.h[1] * h, P.h[2] * h); k.body.rotation.set(0, 0, 0); k.body.position.y = 0; k.root.position.set(S.vx, 0, S.vz); k.root.rotation.y = S.vy; p.vf = S.vy;
   }
-  return { get M() { return M; }, henHuong, raoNhay, lua, luaBuoc, nemBien, phat, donBong, xoac, nga, tmBan, laoOm, tamTay, bongOm, nem, dien, get on() { return on; }, set trong(v) { trongBuoc = v; }, get dangChay() { return dangChay; }, TK, nap, T_, dung, dangDa, choDa, dich, buocLuc, huongMat, seToi, hoan, datCuop, choDung, buoc, lanBong, ve, boCham, lanTu, luc, DB, moc, M };
+  return { get M() { return M; }, henHuong, suaDa, raoNhay, lua, luaBuoc, nemBien, phat, donBong, xoac, nga, tmBan, laoOm, tamTay, bongOm, nem, dien, get on() { return on; }, set trong(v) { trongBuoc = v; }, get dangChay() { return dangChay; }, TK, nap, T_, dung, dangDa, choDa, dich, buocLuc, huongMat, seToi, hoan, datCuop, choDung, buoc, lanBong, ve, boCham, lanTu, luc, DB, moc, M };
 })();
 
 /* =====================================================================
@@ -1446,6 +1449,8 @@ function taoLuoi(s, HL, HW_, H, D) {
   const day_ = new Uint8Array(n); for (let i = 0; i <= nW; i++) day_[S_(i, nH)] = 1; for (const b of [0, 1]) for (let k = 0; k <= nD; k++) day_[B_(b, k, nH)] = 1;        // hàng mắt sát cỏ: bóng đè lên chứ không đẩy
   const R = 0.122, RS = 0.24; let cx = 0, cy = -9, cz = 0, yen = 0, nang = 0, trong = false;
   const N = { s, n, X, tam, active: false, get nang() { return nang; }, day: m };
+  // phát lại chiếu nhiều lần cùng một bàn thắng: nhớ hình lưới lúc đầu, mỗi lần quay lại thì trả lưới về hình đó
+  N.nho = () => ({ X: X.slice(), O: O.slice(), V: V.slice(), a: N.active }); N.ve = (c) => { X.set(c.X); O.set(c.O); V.set(c.V); N.active = true; trong = false; yen = 0; cy = -9; };
   // đẩy 1 điểm ảo (trung bình có trọng số của vài mắt) ra khỏi quả bóng
   function dayRa(bx, by, bz, q0, q1, q2, q3, so) {
     let x = X[q0 * 3] + X[q1 * 3], y = X[q0 * 3 + 1] + X[q1 * 3 + 1], z = X[q0 * 3 + 2] + X[q1 * 3 + 2]; if (so === 4) { x += X[q2 * 3] + X[q3 * 3]; y += X[q2 * 3 + 1] + X[q3 * 3 + 1]; z += X[q2 * 3 + 2] + X[q3 * 3 + 2]; } x = x / so - bx; y = y / so - by; z = z / so - bz;
@@ -1593,15 +1598,37 @@ const feel = () => (demo ? FEEL.normal : FEEL[settings.level] || FEEL.easy);
 const HOME_AI = { speed: 4.5, steal: 0.9, shootRange: 8.5, aimErr: 1.1, shootP: 0.5, gkSave: 0.62, gkSpeed: 5.6, gkReact: 0.24, think: 0.42, pow: 0.95,
   shootQ: 0.28, passNoise: 0.15, passErr: 0.45, pressMul: 1.05, minSafe: 0.5 };
 
+/* ---------- TRANG PHỤC (v36) ----------
+   Anh Nam: "nên có mục chọn trang phục, áo phải có logo trường". Mỗi bộ: shirt màu chính, shirt2 màu phụ, mau kiểu áo
+   (0 trơn, 1 sọc dọc, 2 sọc ngang, 3 hai nửa, 4 dải chéo, 5 tay khác màu, 6 chữ V), shorts quần, socks tất, trim viền, num màu số (bỏ trống: máy chọn màu dễ đọc nhất).
+   Con cũng tự phối được: settings.kit = 'tu', bộ áo nằm ở settings.aoTu. Logo Times Schools in trên ngực trái mọi áo đội nhà. */
+const MAU_AO = [['Đỏ', '#be2026'], ['Cam', '#f57c00'], ['Vàng', '#fbc02d'], ['Xanh lá', '#2e9d4a'], ['Xanh ngọc', '#16b3c4'], ['Xanh biển', '#1e63d6'], ['Xanh đậm', '#152c63'], ['Tím', '#7b1fa2'], ['Hồng', '#ee5f9f'], ['Xám', '#8b929a'], ['Đen', '#17191e'], ['Trắng', '#f5f5f5']];
+const KIEU_AO = ['Trơn', 'Sọc dọc', 'Sọc ngang', 'Hai nửa', 'Dải chéo', 'Tay khác màu', 'Chữ V'];
 const KITS = [
-  { id: 'red',    shirt: '#e53935', shorts: '#ffffff', opp: 'blue' },
-  { id: 'blue',   shirt: '#1e63d6', shorts: '#ffffff', opp: 'red' },
-  { id: 'yellow', shirt: '#fbc02d', shorts: '#1b5e20', opp: 'purple' },
-  { id: 'green',  shirt: '#2e9d4a', shorts: '#ffffff', opp: 'red' },
-  { id: 'orange', shirt: '#fb8c00', shorts: '#1a237e', opp: 'blue' },
-  { id: 'white',  shirt: '#f5f5f5', shorts: '#1a237e', opp: 'red' },
-  { id: 'purple', shirt: '#7b1fa2', shorts: '#ffffff', opp: 'yellow' },
+  { id: 'timesdo',    ten: 'Times đỏ',          shirt: '#be2026', shirt2: '#f5f5f5', mau: 0, shorts: '#f5f5f5', socks: '#be2026', trim: '#f5f5f5' },
+  { id: 'timestrang', ten: 'Times trắng',       shirt: '#f5f5f5', shirt2: '#be2026', mau: 5, shorts: '#be2026', socks: '#f5f5f5', trim: '#be2026', num: '#be2026' },
+  { id: 'vn',         ten: 'Đỏ sao vàng',       shirt: '#d5201a', shirt2: '#ffcd00', mau: 0, shorts: '#d5201a', socks: '#d5201a', trim: '#ffcd00', num: '#ffd426' },
+  { id: 'blue',       ten: 'Xanh biển',         shirt: '#1e63d6', shirt2: '#f5f5f5', mau: 0, shorts: '#f5f5f5', socks: '#1e63d6', trim: '#f5f5f5' },
+  { id: 'red',        ten: 'Sọc đỏ trắng',      shirt: '#d5201a', shirt2: '#f5f5f5', mau: 1, shorts: '#152c63', socks: '#d5201a', trim: '#152c63' },
+  { id: 'socxanh',    ten: 'Sọc xanh đen',      shirt: '#1e63d6', shirt2: '#17191e', mau: 1, shorts: '#17191e', socks: '#17191e', trim: '#1e63d6' },
+  { id: 'green',      ten: 'Sọc ngang xanh lá', shirt: '#f5f5f5', shirt2: '#17804a', mau: 2, shorts: '#f5f5f5', socks: '#17804a', trim: '#17804a', num: '#0f2b1c' },
+  { id: 'yellow',     ten: 'Vàng xanh',         shirt: '#fbc02d', shirt2: '#1b6b34', mau: 6, shorts: '#1b6b34', socks: '#fbc02d', trim: '#1b6b34', num: '#123f20' },
+  { id: 'orange',     ten: 'Cam chéo',          shirt: '#f57c00', shirt2: '#152c63', mau: 4, shorts: '#152c63', socks: '#f57c00', trim: '#152c63' },
+  { id: 'white',      ten: 'Trắng chéo đỏ',     shirt: '#f5f5f5', shirt2: '#be2026', mau: 4, shorts: '#17191e', socks: '#f5f5f5', trim: '#be2026', num: '#17191e' },
+  { id: 'purple',     ten: 'Tím hồng',          shirt: '#7b1fa2', shirt2: '#ee5f9f', mau: 3, shorts: '#f5f5f5', socks: '#7b1fa2', trim: '#f5f5f5' },
+  { id: 'den',        ten: 'Đen vàng',          shirt: '#17191e', shirt2: '#e6b32e', mau: 6, shorts: '#17191e', socks: '#17191e', trim: '#e6b32e', num: '#f2c443' },
 ];
+const rgbMau = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const sangMau = (h) => { const [r, g, b] = rgbMau(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const tuongPhan = (a, b) => { const x = sangMau(a) + 0.05, y = sangMau(b) + 0.05; return x > y ? x / y : y / x; };
+// độ khác nhau của 2 màu theo mắt người (khoảng cách đỏ trung bình): dùng để chọn áo đội bạn, áo thủ môn không lẫn với áo đội nhà
+const xaMau = (a, b) => { const [r, g, l] = rgbMau(a), [x, y, z] = rgbMau(b), m = (r + x) / 2; return Math.sqrt((2 + m / 256) * (r - x) ** 2 + 4 * (g - y) ** 2 + (2 + (255 - m) / 256) * (l - z) ** 2); };
+const mauSo = (k) => k.num || ['#ffffff', '#14233c', '#ffd426'].map((c) => [c, Math.min(tuongPhan(c, k.shirt), k.mau && k.mau !== 5 ? tuongPhan(c, k.shirt2) : 99)]).sort((a, b) => b[1] - a[1])[0][0];
+const AO_BAN = [['#1e63d6', '#f5f5f5'], ['#d5201a', '#f5f5f5'], ['#fbc02d', '#1b6b34'], ['#f5f5f5', '#152c63'], ['#7b1fa2', '#f5f5f5'], ['#f57c00', '#152c63'], ['#152c63', '#f5f5f5']];
+const AO_TM = ['#00acc1', '#f9a825', '#43a047', '#ef6c00', '#8e24aa', '#f06292', '#90a4ae'];
+// màu xa nhất với mọi màu cần tránh; đứng trước trong danh sách thì được ưu tiên nhẹ
+const chonXa = (ds, tranh, f = (q) => q) => ds.map((q, i) => [q, Math.min(...tranh.map((c) => xaMau(f(q), c))) - i * 12]).sort((a, b) => b[1] - a[1])[0][0];
+const boAo = () => (settings.kit === 'tu' && settings.aoTu ? settings.aoTu : KITS.find((k) => k.id === settings.kit) || KITS[0]);
 const GK_KITS = ['#00acc1', '#43a047'];
 
 // Thiết lập người chơi – lưu trong trình duyệt để lần sau không phải nhập lại
@@ -1617,7 +1644,7 @@ const TRAITS = ['bắt bóng giỏi', 'cướp bóng giỏi', 'chạy nhanh', 'c
 // Kho tên ngẫu nhiên cho đội bạn (tách tên bạn nam / bạn nữ để khớp kiểu tóc)
 const BOY_NAMES = ['Tuấn', 'Hùng', 'Long', 'Phúc', 'Quân', 'Huy', 'Duy', 'Thành', 'Vinh', 'Hoàng', 'Lâm', 'Khang', 'Kiên', 'Tùng', 'Đạt', 'Trung', 'Sơn', 'Hiếu', 'Bình', 'Phong'];
 const GIRL_NAMES = ['Linh', 'Mai', 'Ngọc', 'Vy', 'Hà', 'Trang', 'Thư', 'Chi', 'Nhi', 'My', 'Hân', 'Anh'];
-const settings = { home: 'Đội Times', away: 'Đội Bạn', kit: 'blue', level: 'easy', minutes: 5, hints: true, autoRun: true, intro: true, seenGuide: false, fouls: true, gfx: 'auto', may: 'vua', nut: 'gon', replay: true, names: DEFAULT_NAMES.slice(), girls: DEFAULT_NAMES.map(() => false),
+const settings = { home: 'Đội Times', away: 'Đội Bạn', kit: 'timesdo', aoTu: null, level: 'easy', minutes: 5, hints: true, autoRun: true, intro: true, seenGuide: false, fouls: true, gfx: 'auto', may: 'vua', nut: 'gon', replay: true, names: DEFAULT_NAMES.slice(), girls: DEFAULT_NAMES.map(() => false),
   mode: 'f5', form7: '2-3-1', style: 'bal' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('bongda_times_school') || '{}')); } catch (e) { /* trình duyệt chặn bộ nhớ: dùng mặc định */ }
 if (!Array.isArray(settings.names) || settings.names.length < 5) settings.names = DEFAULT_NAMES.slice();
@@ -2390,7 +2417,9 @@ function airAcc(vx, vy, vz, wx, wy, wz) {
   if (w > 0.5) {
     // Lực Magnus: phương ω⃗ × v⃗, độ lớn ½ρAC_L·v²/m
     const cx = wy * vz - wz * vy, cy = wz * vx - wx * vz, cz = wx * vy - wy * vx, cn = Math.hypot(cx, cy, cz);
-    if (cn > 1e-6) { const s = AERO * liftCl(PHY.rA * w / v) * v * v / cn; a.x += cx * s; a.y += cy * s; a.z += cz * s; }
+    // (v36) CỨA LÒNG: xoáy quanh trục đứng trên 30 rad/s thì lực uốn được nhân lên (tới ~3 lần). Theo đúng vật lý, cú sút 10 m chỉ cong 15–20 cm, mắt thường
+    // không thấy; nhân lên như các trò chơi bóng đá vẫn làm để bóng vòng ra ngoài rồi cong vào khoảng nửa mét
+    if (cn > 1e-6) { const s = AERO * liftCl(PHY.rA * w / v) * (Math.abs(wy) > 30 ? 1 + (Math.abs(wy) - 30) / 18 : 1) * v * v / cn; a.x += cx * s; a.y += cy * s; a.z += cz * s; }
   }
   return a;
 }
@@ -3710,11 +3739,12 @@ function movePlayers(dt) {
    Nay: kéo cần ra ngoài vòng tròn = chạy nhanh (bỏ nút NHANH); nhấn CHUYỀN = chuyền vào chân, giữ CHUYỀN = chọc khe (bỏ nút KHE).
    Bộ 6 nút cũ vẫn chọn lại được trong Tuỳ chọn (settings.nut = 'du'). */
 const nutGon = () => settings.nut !== 'du', KHE_TU = 0.75;          // (v35) giữ CHUYỀN đủ 0,6 giây (0,75 thanh lực) mới thành chọc khe. Trước là 0,3 giây: trẻ bấm hơi lâu một chút là bóng bị chọc vào khoảng trống, đi xa và lệch hướng
+const giuDuocKhe = (c) => !!c && ball.owner === c && !(c.setUntil > gt) && !(c.isGK && ball.hands);
 const giuKhe = () => nutGon() && input.pCharging === 'pass' && input.pCharge >= KHE_TU && !!controlled && ball.owner === controlled && !(controlled.setUntil > gt) && !(controlled.isGK && ball.hands);
 // CHỐNG BẤM NHẦM: đang bấm CƯỚP, ĐỔI NGƯỜI, XOẠC liên tiếp mà vừa giành được bóng thì cùng chỗ đó đã thành SÚT, CHUYỀN, BỔNG → bỏ qua lần bấm đến quá sát
 const BAM = { sut: -9, chuyen: -9, bong: -9 };
 function bamNham(k) { if (ball.owner !== controlled && !incomingBall(controlled)) { BAM[k] = gt; return false; } return gt - BAM[k] < 0.45; }
-const input = { sprintJoy: false, aimZ: 0, shootAt: -9, kx: 0, kz: 0, jx: 0, jz: 0, joy: false, mx: 0, mz: 0, m: 0, sprint: false, touchSprint: false, charging: false, charge: 0, pCharging: null, pCharge: 0 };
+const input = { giuCuop: false, sprintJoy: false, aimZ: 0, shootAt: -9, kx: 0, kz: 0, jx: 0, jz: 0, joy: false, mx: 0, mz: 0, m: 0, sprint: false, touchSprint: false, charging: false, charge: 0, pCharging: null, pCharge: 0 };
 const keys = {};
 
 function setControlled(p) {
@@ -3822,6 +3852,9 @@ function updateHuman(p, dt) {
     if (p.lunge <= 0 && !p.lungeHit) p.fallen = 0.45;
   } else if (!o && ball.passTarget === p && m === 0) {
     moveToReceive(p, 6.0 * p.spd);          // bóng đang chuyền tới và con không bấm hướng: tự chạy đón
+  } else if (input.giuCuop && !has && o && o.team !== 0 && gt >= (p.fooledUntil || 0) && !spHold() && !spKeep() && dist2(p, ball) < 18 && !(m > 0.3 && dist2(p, ball) > 1.5 && (mx * (ball.x - p.x) + mz * (ball.z - p.z)) / (dist2(p, ball) * m) < -0.2)) {
+    // GIỮ CƯỚP (như giữ D trong FC Online): tự chạy áp sát người có bóng, tới tầm thì tự thò chân; kéo cần ngược hướng bóng thì nghe theo cần
+    chase(p, { speed: 6.0 * p.spd, pressMul: 1 }); if (p.tackleCD <= 0 && dist2(p, ball) < 1.35) standTackle(p);
   } else if (m === 0 && settings.autoRun && !has && spHold()) {
     p.dvx = 0; p.dvz = 0;                   // đội bạn chờ đá phạt / phạt đền: đứng yên giữ hàng rào, không tự chạy vào bóng
   } else if (m === 0 && settings.autoRun && !has) {
@@ -4127,6 +4160,9 @@ function humanShoot(p, c) {
   const run = clamp(Math.hypot(p.vx, p.vz) / 6, 0, 1);
   tz += gauss() * F.shotSpread * (run * 0.8 + across * 1.2);                       // sút khi đang lao nhanh / chéo người: dễ lệch
   const yWant = clamp(0.25 + 1.25 * c + rand(-1, 1.2) * F.shotSpread + run * across * F.shotSpread, 0.18, 2.1);
+  // CỨA LÒNG (Z+D của FC Online): sút chếch góc về góc xa, lực vừa phải → bóng đi vòng ra ngoài tầm với của thủ môn rồi cong vào sát cột. Máy tự chọn, không cần thêm nút
+  const xaG = tx === gxA && p.z * tz < -0.15 && Math.abs(p.z) > 1.8 && Math.abs(tz) > 0.7 && vd > 6.5 && c > 0.18 && c < 0.88;
+  if (xaG) { const cong = (A * tz > 0 ? 1 : -1) * rand(58, 70); shootAt(p, tx, tz, (13.6 + 5 * c) * p.shotMul, clamp(yWant, 0.45, 1.65), { side: cong, top: rand(-4, 4), cua: true }); matchStats.shots[0]++; Sound.whoosh(); showMsg('CỨA LÒNG!', '', 0.6); return; }
   shootAt(p, tx, tz, (15 + 10 * c) * p.shotMul * (sup ? 1.12 : 1), yWant, { power: sup, top: rand(-10, 3) });
   matchStats.shots[0]++;
   if (sup) { Sound.whoosh(); shake = 0.3; showMsg('SÚT SẤM SÉT!', '', 0.7); }
@@ -4503,7 +4539,19 @@ function humanSetKick(p, kind, w = 0) {
 }
 
 const canAct = () => !(demo || state !== 'play' || paused || !controlled || (pso && ball.owner !== controlled));
+/* ---------- HỌC THEO CÁCH ĐÁ CỦA FC ONLINE (v36) ----------
+   Anh Nam: "xem cách đá của FIFA Online xem có làm giống được không". Bảng phím FC Online (FPT Shop, EA Help) đối chiếu với trò chơi:
+     S chuyền ngắn            = CHUYỀN (bấm nhanh)                        W chọc khe        = giữ CHUYỀN 0,6 giây
+     A phất bóng bổng, tạt    = BỔNG / TẠT theo hướng cần và lực          Q+D bấm bóng      = SÚT BỔNG
+     D sút, giữ lấy lực       = SÚT (giữ lâu: mạnh, bổng)                 giữ D rồi nhấn D  = sút căng, sệt: bấm SÚT thêm một lần ngay sau khi thả
+     Z+D cứa lòng             = tự chọn khi sút chếch góc về góc xa       giữ D khi phòng ngự = giữ CƯỚP: tự áp sát, tới tầm thì thò chân
+     E chạy nhanh             = kéo cần ra ngoài vòng tròn                S đổi người, Space xoạc = ĐỔI NGƯỜI, XOẠC */
+function sutCang() {
+  const c = controlled; if (!c || ball.owner !== c) return false;
+  return DT.suaDa(c, shootAt, (a) => { a[3] = Math.min(31, a[3] * 1.06 + 0.8); a[4] = rand(0.17, 0.34); a[5] = Object.assign({}, a[5], { top: 2, side: 0 }); showMsg('SÚT CĂNG!', '', 0.6); });
+}
 function shootDown() {
+  if (canAct() && sutCang()) return;
   if (!canAct() || DT.choDa(controlled) || bamNham('sut')) return;
   if (isThrowIn(controlled)) return;        // ném biên: không có nút SÚT
   if (gkHandsCtl(controlled)) { if (gkCanPunt(controlled)) passHold('punt'); return; }   // (v19c) thủ môn cầm bóng: SÚT = PHÁT BÓNG
@@ -4521,9 +4569,10 @@ function shootDown() {
     input.aimZ = az;
   }
   else if (incomingBall(controlled)) arm('shot');   // bóng đang bay tới: đặt lệnh đánh đầu / sút 1 chạm
-  else standTackle(controlled);             // không có bóng: nút SÚT thành nút CƯỚP
+  else { standTackle(controlled); input.giuCuop = true; }             // không có bóng: nút SÚT thành nút CƯỚP; giữ nguyên ngón tay thì tự áp sát
 }
 function shootUp() {
+  input.giuCuop = false;
   if (input.pCharging === 'punt') { passRelease('punt'); return; }   // (v19c) thả nút PHÁT BÓNG
   if (!input.charging) return;
   input.charging = false;
@@ -4727,6 +4776,7 @@ addEventListener('keydown', (e) => {
   }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  if (state === 'replay' && (e.code === 'KeyC' || e.code === 'ArrowRight')) { gocKhac(); return; }
   if (state === 'replay' && ['Space', 'Enter', 'Escape'].includes(e.code)) { endReplay(); return; }
   // Đoạn mở đầu (~23 s): trên máy tính bấm Space / Enter / Esc để bỏ qua, giống nút "Bỏ qua"
   if (state === 'intro' && !paused && ['Space', 'Enter', 'Escape'].includes(e.code)) { endIntro(); return; }
@@ -4748,7 +4798,7 @@ addEventListener('keyup', (e) => {
   if (e.code === 'KeyJ') lobUp();
   if (e.code === 'KeyI') throughUp();
 });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.charging = false; input.pCharging = null; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.giuCuop = false; input.charging = false; input.pCharging = null; });
 
 // Cần điều khiển ảo: chạm vào nửa trái màn hình ở đâu thì cần xuất hiện ở đó
 (function setupTouch() {
@@ -4808,7 +4858,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.ch
   const drop = () => {
     release();
     for (const el of held.values()) el.classList.remove('nhan');
-    held.clear(); input.charging = false; input.pCharging = null; input.touchSprint = false;
+    held.clear(); input.giuCuop = false; input.charging = false; input.pCharging = null; input.touchSprint = false;
   };
   addEventListener('blur', drop);
   document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
@@ -5016,7 +5066,7 @@ function psoDecided() {
   return false;
 }
 function startShootout() {
-  Sound.init();
+  phongAo(false); Sound.init();
   settings.home = $('tenNha').value.trim() || 'Đội Times'; settings.away = $('tenKhach').value.trim() || 'Đội Bạn'; saveSettings();
   demo = false; paused = false;
   teams[0].name = settings.home; teams[1].name = settings.away;
@@ -5620,6 +5670,7 @@ function step(dt) {
   if (state === 'replay') { replayTick(dt); return; }   // đang phát lại: dừng mô phỏng (đồng hồ trận cũng dừng)
   gt += dt; DT.trong = true;
   if (state === 'intro') { introStep(dt); if (state === 'intro') movePlayers(dt); DT.trong = false; return; }
+  if (state === 'ao') { aoStep(dt); DT.trong = false; return; }
   // ĐỒNG HỒ CHẠY LIÊN TỤC, kể cả lúc đá biên, phạt góc, giao bóng, ăn mừng → trận "5 phút" dài đúng 5 phút thật.
   // Vì sao đổi: trước đây đồng hồ dừng mỗi lần bóng chết, trận dài thêm 40–70 giây và đồng hồ trông như đứng yên.
   const running = !demo && !pso && (state === 'play' || state === 'out' || state === 'setpiece' || state === 'kickoff' || state === 'goal');
@@ -5701,69 +5752,110 @@ function bongLuc(B, t, o) {
   if (Math.abs(P[1] - Q[1]) + Math.abs(P[3] - Q[3]) > 1.6) { const H = f < 0.5 ? P : Q; o.x = H[1]; o.y = H[2]; o.z = H[3]; return o; } o.x = P[1] + (Q[1] - P[1]) * f; o.y = P[2] + (Q[2] - P[2]) * f; o.z = P[3] + (Q[3] - P[3]) * f; return o;
 }
 const _bl = { x: 0, y: 0, z: 0 };
-/* (v33) BA GÓC MÁY của đoạn phát lại, như truyền hình:
-   1. máy ở biên bám theo bóng, tốc độ thật, tới sát lúc ra chân
-   2. cận cảnh người dứt điểm, quay chậm còn 0,3: máy đứng phía chân sút, chọn bên không bị ai che
-   3. cắt sang máy đặt thấp cạnh khung thành: bóng bay tới, thủ môn đổ người, lưới phồng lên rồi buông xuống */
+/* (v36) TÁM GÓC MÁY của đoạn phát lại. Mỗi bàn thắng chiếu: máy biên theo bóng (tốc độ thật) → cận cảnh chân sút (quay chậm) → 2 góc khác bốc thăm
+   trong các góc còn lại, không trùng với bàn trước. Bấm nút GÓC KHÁC để xem tiếp các góc chưa chiếu, bấm Bỏ qua để giao bóng ngay.
+     bien  – máy ở biên bám bóng            can  – cận cảnh người dứt điểm, đứng phía chân sút, chọn chỗ không bị ai che
+     cot   – máy thấp cạnh cột dọc          luoi – máy đặt sau lưới, nhìn bóng bay thẳng vào ống kính, lưới phồng lên
+     lung  – sau lưng người sút             theo – máy bay đuổi theo quả bóng
+     tren  – trên cao nhìn xuống            goc  – góc sân, ống kính dài
+   Mỗi cảnh: g: góc máy, a → b: đoạn thời gian chiếu (giây của trận), n: nhịp chiếu (1 = tốc độ thật) */
+const TEN_GOC = { bien: 'Máy quay biên', can: 'Cận cảnh chân sút', cot: 'Cạnh cột dọc', luoi: 'Sau lưới', lung: 'Sau lưng người sút', theo: 'Theo quả bóng', tren: 'Từ trên cao', goc: 'Góc sân' };
+let gocCu = [];
+function canhGoc(R, g) {                                              // dựng cảnh cho một góc máy
+  const T = R.T, da = R.da, t0 = da ? da.t : T - 0.9, bay = T - t0;                                  // t0: lúc ra chân, T: lúc bóng qua vạch
+  if (g === 'bien') return { g, a: R.clip[0].t, b: da ? da.t - 0.52 : T - 0.9, n: 1 };
+  if (g === 'can') return { g, a: t0 - 0.52, b: t0 + clamp(bay * 0.5, 0.14, 0.34), n: 0.3 };
+  if (g === 'cot') return { g, a: Math.max(t0 - 0.10, T - 1.0), b: T + 1.15, n: 0.5 };
+  if (g === 'luoi') return { g, a: Math.max(t0 - 0.25, T - 1.1), b: T + 0.80, n: 0.42 };
+  if (g === 'lung') return { g, a: Math.max(t0 - 0.42, T - 1.6), b: T + 0.55, n: 0.45 };
+  if (g === 'theo') return { g, a: Math.max(t0 - 0.10, T - 1.5), b: T + 0.34, n: 0.36 };
+  if (g === 'tren') return { g, a: Math.max(t0 - 0.9, T - 2.2), b: T + 0.55, n: 0.8 };
+  return { g, a: Math.max(t0 - 0.6, T - 1.8), b: T + 0.70, n: 0.6 };
+}
 function startReplay() {
   const da = REC.da && REC.goalT - REC.da.t < 5 ? REC.da : null, t0 = da ? Math.min(da.t - 2.3, REC.goalT - 2.6) : REC.goalT - 3.5, clip = REC.frames.filter((f) => f.t >= t0 && f.t <= REC.goalT + 1.15);
   if (clip.length < 20) return false;
-  const bay = da ? REC.goalT - da.t : 0;
-  rep = { clip, bt: REC.bt.slice(), i: 0, t: clip[0].t, end: clip[clip.length - 1].t, pha: 1, cat: true, fov: camera.fov, da, t1: da ? da.t - 0.52 : REC.goalT - 0.9, t2: da ? da.t + clamp(bay * 0.5, 0.14, 0.34) : 0, t3: da ? Math.max(da.t - 0.10, REC.goalT - 1.0) : REC.goalT - 0.9 };
+  const R = rep = { clip, bt: REC.bt.slice(), i: 0, t: clip[0].t, cuoi: clip[clip.length - 1].t, T: REC.goalT, cat: true, fov: camera.fov, da, k: 0, ds: [] };
+  // bốc thăm 2 góc trong các góc chưa dùng ở bàn trước. Không rõ ai sút (phản lưới, bóng bật người): bỏ các góc phải bám người sút
+  let con = ['cot', 'luoi', 'lung', 'theo', 'tren', 'goc'].filter((g) => da || (g !== 'lung' && g !== 'theo')), moi = con.filter((g) => !gocCu.includes(g)); if (moi.length < 2) moi = con; moi = shuffle(moi);
+  R.ds = ['bien', ...(da ? ['can'] : []), moi[0], moi[1]].map((g) => canhGoc(R, g)); gocCu = [moi[0], moi[1]]; for (const c of R.ds) c.b = Math.min(c.b, R.cuoi);
+  R.luoi = [-1, 1].map((q) => { const N = sceneryAnim.nets[q]; return N && N.nho ? [N, N.nho()] : null; }).filter(Boolean);
   rep.tt = [REF.x, REF.z, REF.vx, REF.vz, REF.face]; for (const c of confetti) c.life = 0;                  // trọng tài cũng chiếu lại theo hình đã ghi; dọn hoa giấy còn lơ lửng
   state = 'replay';
-  document.body.classList.add('phatLai'); $('phatLai').classList.remove('an'); $('nutBoQua').classList.remove('an');
+  document.body.classList.add('phatLai'); $('phatLai').classList.remove('an'); $('nutBoQua').classList.remove('an'); $('nutDoiGoc').classList.remove('an'); tenGoc();
   $('goiY').classList.remove('hien');
   return true;
+}
+function tenGoc() { const c = rep && rep.ds[rep.k]; $('tenGoc').textContent = c ? TEN_GOC[c.g] : ''; }
+// sang cảnh thứ k của đoạn phát lại
+function sangCanh(k) { const R = rep, c = R.ds[k]; R.k = k; R.t = Math.max(c.a, R.clip[0].t); R.i = 0; R.cat = true; R.luot = false; R.ben = 0; for (const [N, h] of R.luoi) N.ve(h); tenGoc(); }
+// nút GÓC KHÁC: cắt ngay sang một góc chưa chiếu trong đoạn này (hết góc thì quay vòng lại)
+function gocKhac() {
+  const R = rep; if (!R || state !== 'replay') return; const roi = R.ds.map((c) => c.g), ds = ['luoi', 'theo', 'lung', 'tren', 'cot', 'goc', 'can'].filter((g) => R.da || !['lung', 'theo', 'can'].includes(g)); R.xem = R.xem || new Set(roi.slice(0, R.k + 1));
+  let g = ds.find((x) => !R.xem.has(x)); if (!g) { R.xem = new Set([R.ds[R.k].g]); g = ds.find((x) => !R.xem.has(x)); } R.xem.add(g); const c = canhGoc(R, g); c.b = Math.min(c.b, R.cuoi); R.ds.splice(R.k + 1, R.ds.length, c); sangCanh(R.k + 1);
 }
 function endReplay() {
   if (state !== 'replay') return;
   if (rep && rep.tt) [REF.x, REF.z, REF.vx, REF.vz, REF.face] = rep.tt; if (rep) { camera.fov = rep.fov; camera.updateProjectionMatrix(); } rep = null; visT = null; REC.cu.push(...REC.frames.splice(0)); REC.bt.length = 0;
-  document.body.classList.remove('phatLai'); $('phatLai').classList.add('an'); $('nutBoQua').classList.add('an');
+  document.body.classList.remove('phatLai'); $('phatLai').classList.add('an'); $('nutBoQua').classList.add('an'); $('nutDoiGoc').classList.add('an');
   if (!demo && clock <= 0) endPeriod(); else kickoff(concedeTeam);
   playCamPose(camera.position, camLook);          // cắt thẳng về góc máy trận đấu
 }
 const _rq0 = new THREE.Quaternion(), _rq1 = new THREE.Quaternion(), _rl = new THREE.Vector3();
 // Tiến thời gian phát lại theo giờ mô phỏng (gọi trong step) → chạy đúng cả khi chỉ chạy mô phỏng không vẽ
-const NHIP = [0, 1, 0.3, 0.5];          // tốc độ chiếu của từng góc máy
-function replayTick(dt) {
-  const R = rep; if (!R) return;
-  R.t += dt * NHIP[R.pha];
-  if (R.pha === 1 && R.t >= R.t1) { R.cat = true; if (R.da) R.pha = 2; else { R.pha = 3; R.t = Math.max(R.t, R.t3); } }
-  else if (R.pha === 2 && R.t >= R.t2) { R.pha = 3; R.t = R.t3; R.i = 0; R.cat = true; }
-  if (R.t >= R.end) endReplay();
-}
+function replayTick(dt) { const R = rep; if (!R) return; const c = R.ds[R.k]; R.t += dt * c.n; if (R.t >= c.b) { if (R.k + 1 < R.ds.length) sangCanh(R.k + 1); else endReplay(); } }
 // Máy quay của đoạn phát lại. bx, by, bz: bóng đang vẽ ở đâu
 const _rc = new THREE.Vector3(), _ru = { x: 0, y: 0, z: 0 }, _rw = { x: 0, y: 0, z: 0 };
+const em01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const hinhLuc = (R, u) => R.clip.reduce((a, f) => (Math.abs(f.t - u) < Math.abs(a.t - u) ? f : a), R.clip[0]);
+// hướng quả bóng rời chân lúc sút (véc-tơ đơn vị trên mặt sân)
+function huongSut(R) { const s = REC.side, t = R.da ? R.da.t : R.T - 0.6; bongLuc(R.bt, t, _ru); bongLuc(R.bt, t + 0.12, _rw); let x = _rw.x - _ru.x, z = _rw.z - _ru.z, l = Math.hypot(x, z); if (l < 0.3) { x = s * HL - _ru.x; z = -_ru.z; l = Math.hypot(x, z) || 1; } return [x / l, z / l, _ru.x, _ru.z]; }
+// mức bị che khi đặt máy ở (cx, cz) và nhìn tới (tx, tz) trong các khung hình MA: có ai đứng sát ống kính hoặc chắn đường nhìn không (bỏ qua người thứ bq)
+function biChe(MA, cx, cz, dich, bq) {
+  let g = 0; for (const G of MA) { const [kx, kz] = dich(G); G.ng.forEach((q, i) => { if (q === bq) return; const qx = G.r[i * RN], qz = G.r[i * RN + 2], gan = Math.hypot(qx - cx, qz - cz); if (gan < 1.5) g += (1.5 - gan) * 3; const k = clamp(((qx - cx) * (kx - cx) + (qz - cz) * (kz - cz)) / ((kx - cx) ** 2 + (kz - cz) ** 2 || 1), 0, 1), h = Math.hypot(qx - cx - (kx - cx) * k, qz - cz - (kz - cz) * k); if (k > 0 && h < 0.75) g += (0.75 - h) * (1.3 - k) * 1.2; }); } return g;
+}
+const ngoaiRao = (x, z) => (Math.abs(x) > FX - 0.35 || Math.abs(z) > FZ - 0.3 ? 6 : 0) + (Math.abs(x) > HL - 0.4 && Math.abs(x) < HL + GOAL_D + 0.2 && Math.abs(z) < GOAL_HW + 0.5 ? 6 : 0);
 function mayPhatLai(R, d, bx, by, bz) {
-  const s = REC.side, cat = R.cat; R.cat = false; let cao = 5.2, em = 5;
-  if (R.pha === 1) {
+  const s = REC.side, cat = R.cat, C = R.ds[R.k], g = C.g; R.cat = false; let cao = 5.2, em = 5, ev = 3.5;
+  if (g === 'bien') {
     camPos.set(clamp(bx - s * 3.2, -HL - 1, HL + 1), 3.4, Math.min(bz + 8.5, FZ - 0.35)); _rc.set(bx + s * 0.6, 0.75, bz - 0.2); em = 3.5;
-  } else if (R.pha === 2) {
+  } else if (g === 'can') {
     const p = R.da.p, K = p.kid.root.position;
     if (cat) {                                          // chọn chỗ đặt máy: vuông góc hướng sút, hơi chếch phía trước
-      const t = R.da.t; bongLuc(R.bt, t, _ru); bongLuc(R.bt, t + 0.12, _rw); let ux = _rw.x - _ru.x, uz = _rw.z - _ru.z, l = Math.hypot(ux, uz); if (l < 0.3) { ux = s * HL - _ru.x; uz = -_ru.z; l = Math.hypot(ux, uz) || 1; } ux /= l; uz /= l; let tot = 1e9;
-      const luc = (u) => R.clip.reduce((a, f) => (Math.abs(f.t - u) < Math.abs(a.t - u) ? f : a), R.clip[0]), F = luc(t), MA = [-0.5, -0.38, -0.26, -0.14, 0, 0.14, 0.28].map((d) => luc(Math.min(R.t2, Math.max(R.t1, t + d)))), toi = F.ng.indexOf(p), x0 = F.r[toi * RN], z0 = F.r[toi * RN + 2];
+      const [ux, uz] = huongSut(R), t = R.da.t, F = hinhLuc(R, t), MA = [-0.5, -0.38, -0.26, -0.14, 0, 0.14, 0.28].map((q) => hinhLuc(R, Math.min(C.b, Math.max(C.a, t + q)))), toi = F.ng.indexOf(p), x0 = F.r[toi * RN], z0 = F.r[toi * RN + 2]; let tot = 1e9;
       for (const bn of [1, -1]) for (const tr of [0.9, 0.2, 1.9]) for (const xa of [3.5, 2.8]) {
-        const cx = x0 - uz * bn * xa + ux * tr, cz = z0 + ux * bn * xa + uz * tr; let g = (R.da.b == null ? 0 : (bn > 0) === (R.da.b > 0) ? 0 : 0.5) + (tr === 0.9 ? 0 : 0.35) + (xa > 3 ? 0 : 0.3);
-        if (Math.abs(cx) > FX - 0.35 || Math.abs(cz) > FZ - 0.3) g += 6; if (Math.abs(cx) > HL - 0.4 && Math.abs(cz) < GOAL_HW + 0.5) g += 6;
-        // xét cả đoạn quay chậm chứ không chỉ lúc chạm bóng: không ai được chạy ngang qua trước ống kính
-        for (const G of MA) { const o = G.ng.indexOf(p), kx = G.r[o * RN], kz = G.r[o * RN + 2]; G.ng.forEach((q, i) => { if (i === o) return; const qx = G.r[i * RN], qz = G.r[i * RN + 2], gan = Math.hypot(qx - cx, qz - cz); if (gan < 1.5) g += (1.5 - gan) * 3; const k = clamp(((qx - cx) * (kx - cx) + (qz - cz) * (kz - cz)) / ((kx - cx) ** 2 + (kz - cz) ** 2), 0, 1), h = Math.hypot(qx - cx - (kx - cx) * k, qz - cz - (kz - cz) * k); if (k > 0 && h < 0.75) g += (0.75 - h) * (1.3 - k) * 1.2; }); }
-        if (g < tot) { tot = g; R.cx = cx; R.cz = cz; }
+        const cx = x0 - uz * bn * xa + ux * tr, cz = z0 + ux * bn * xa + uz * tr; let q = (R.da.b == null ? 0 : (bn > 0) === (R.da.b > 0) ? 0 : 0.5) + (tr === 0.9 ? 0 : 0.35) + (xa > 3 ? 0 : 0.3) + ngoaiRao(cx, cz);
+        q += biChe(MA, cx, cz, (G) => { const o = G.ng.indexOf(p); return [G.r[o * RN], G.r[o * RN + 2]]; }, p);        // xét cả đoạn quay chậm chứ không chỉ lúc chạm bóng: không ai được chạy ngang qua trước ống kính
+        if (q < tot) { tot = q; R.cx = cx; R.cz = cz; }
       }
     }
     camPos.set(R.cx, 0.95, R.cz); _rc.set(K.x + (bx - K.x) * 0.22, 0.64 + clamp(K.y, 0, 1) * 0.5, K.z + (bz - K.z) * 0.22); cao = 1.95; em = 9;
+  } else if (g === 'lung') {                             // sau lưng người sút, lệch sang một bên để thấy cả quả bóng lẫn khung thành
+    if (cat) {
+      const [ux, uz, x0, z0] = huongSut(R), p = R.da.p, MA = [0, 0.3, 0.6, 1].map((q) => hinhLuc(R, R.da.t + (R.T - R.da.t) * q)); let tot = 1e9;
+      for (const bn of [1, -1]) for (const xa of [3.6, 2.9]) { const cx = x0 - ux * xa - uz * bn * 1.15, cz = z0 - uz * xa + ux * bn * 1.15, q = ngoaiRao(cx, cz) + (xa > 3 ? 0 : 0.2) + biChe(MA, cx, cz, (G) => { bongLuc(R.bt, G.t, _rw); return [_rw.x, _rw.z]; }, p); if (q < tot) { tot = q; R.cx = cx; R.cz = cz; } }
+    }
+    camPos.set(R.cx, 1.55, R.cz); _rc.set(bx + (s * (HL - 1) - bx) * 0.35, 0.75 + (by - 0.15) * 0.4, bz * 0.75); cao = 4.6; em = 6;
+  } else if (g === 'theo') {                             // đuổi theo quả bóng: đứng sau bóng theo đường bay, hơi cao hơn bóng
+    if (cat) { const [ux, uz] = huongSut(R); R.ux = ux; R.uz = uz; } const k = em01((R.t - C.a - 0.06) / 0.40), xa = 3.0 - 0.8 * k, X = s * (bx - R.ux * xa), gh = HL - 2.7, qua = clamp((X - gh) / 1.5, 0, 1);      // lúc đầu ngang vai người sút rồi hạ xuống sát bóng; tới gần vạch thì máy dừng lại, không đâm vào thủ môn
+    camPos.set(s * Math.min(X, gh), (1.45 - 0.95 * k) + by * 0.85 + qua * 0.25, bz - R.uz * xa + (1 - k) * (R.uz >= 0 ? -1.35 : 1.35)); _rc.set(bx + R.ux * 1.2, by + 0.05, bz + R.uz * 1.2); cao = 2.9; em = 14; ev = 14;
+  } else if (g === 'luoi') {                             // sau lưới, ngang tầm bụng, nhìn ngược ra chỗ người sút
+    if (cat) { bongLuc(R.bt, R.T, _ru); R.cz = clamp(_ru.z * 0.55, -GOAL_HW + 0.5, GOAL_HW - 0.5); } camPos.set(s * (HL + GOAL_D + 1.25), 1.15, R.cz); _rc.set(Math.min(s * bx, HL + 0.4) * s, clamp(by * 0.5 + 0.45, 0.5, 1.5), bz * 0.8 + R.cz * 0.2); cao = 3.3 + clamp(HL - s * bx, 0, 14) * 0.12; em = 6;
+  } else if (g === 'tren') {
+    const x = clamp(s * bx, HL - 13, HL); camPos.set(s * (HL - 5.5), 11.5, Math.min(7.5, FZ - 1)); _rc.set(s * (x * 0.55 + (HL - 3) * 0.45), 0.2, bz * 0.5); cao = 10.5; em = 4;
+  } else if (g === 'goc') {                              // góc sân phía xa chỗ bóng vào, thấp, ống kính dài
+    if (cat) { bongLuc(R.bt, R.T, _ru); R.cz = (_ru.z >= 0 ? -1 : 1) * (HW + 0.5); if (biChe([0, 0.5, 1].map((q) => hinhLuc(R, R.T - 0.8 + q)), s * (HL + 0.9), R.cz, (G) => { bongLuc(R.bt, G.t, _rw); return [_rw.x, _rw.z]; }, null) > 1.6) R.cz = -R.cz; } camPos.set(s * (HL + 0.9), 1.5, R.cz); _rc.set(bx * 0.8 + s * (HL - 1) * 0.2, 0.8 + by * 0.2, bz * 0.85); cao = 4.4; em = 5;
   } else {
-    if (!R.ben) R.ben = R.clip[R.clip.length - 1].b[2] + bongLuc(R.bt, REC.goalT, _ru).z >= 0 ? -1 : 1;                        // đứng ở bên đối diện chỗ bóng vào
+    if (!R.ben) R.ben = bongLuc(R.bt, R.T, _ru).z >= 0 ? -1 : 1;                        // đứng ở bên đối diện chỗ bóng vào
     camPos.set(s * (HL - 2.3), 1.35, R.ben * (GOAL_HW + 2.7)); _rc.set(s * (HL - 0.35), 0.95, -R.ben * 0.3); _rc.x += (clamp(s * bx, HL - 7, HL + 1.4) * s - _rc.x) * 0.38; _rc.z += (clamp(bz, -4, 4) - _rc.z) * 0.38; _rc.y += (clamp(by, 0.1, 2) - _rc.y) * 0.3; cao = 3.3;
   }
-  if (cat) { camera.position.copy(camPos); _rl.copy(_rc); } else { camera.position.lerp(camPos, 1 - Math.exp(-d * 3.5)); _rl.lerp(_rc, 1 - Math.exp(-d * em)); }
-  camera.lookAt(_rl); camera.fov = clamp(2 * Math.atan(cao * (innerHeight > innerWidth ? 1.5 : 1) * 0.5 / Math.max(0.8, camera.position.distanceTo(_rl))) * 180 / Math.PI, 12, 62); camera.updateProjectionMatrix(); camPos.copy(camera.position);
+  if (cat) { camera.position.copy(camPos); _rl.copy(_rc); } else { camera.position.lerp(camPos, 1 - Math.exp(-d * ev)); _rl.lerp(_rc, 1 - Math.exp(-d * em)); }
+  camera.lookAt(_rl); camera.fov = clamp(2 * Math.atan(cao * (innerHeight > innerWidth ? 1.5 : 1) * 0.5 / Math.max(0.8, camera.position.distanceTo(_rl))) * 180 / Math.PI, 12, 66); camera.updateProjectionMatrix(); camPos.copy(camera.position);
 }
 // Vẽ khung hình phát lại tại thời điểm rep.t (gọi trong vòng lặp vẽ)
 function renderReplay(d, time) {
   const R = rep; if (!R) return;
-  const rate = NHIP[R.pha];
+  const rate = R.ds[R.k].n;
   const rt = R.t + acc * rate;                 // cộng phần thời gian lẻ chưa tới bước tính → hình chạy đều
   while (R.i < R.clip.length - 2 && R.clip[R.i + 1].t <= rt) R.i++;
   const A = R.clip[R.i], B = R.clip[R.i + 1], f = clamp((rt - A.t) / ((B.t - A.t) || 1), 0, 1), L = (a, c) => a + (c - a) * f;
@@ -5868,7 +5960,9 @@ function updateKid(p, dt, time) {
   p.vfX = p.x; p.vfZ = p.z; p.vfS = state;
   if (p.may && p.may.bat) {                                 // (v33) dáng do máy chuyển động dựng
     DT.ve(p, k, dt); p.lax = null; p.mw = 1; p.aw = 0; p.mxA = null; p.hugW = 0; p.spT = sp; if (!(p.jumpY > 0)) p.jumpY = 0; else p.jumpY = Math.max(0, p.jumpY - dt * 1.4); p.kickT = Math.max(0, p.kickT - dt);
-    const moi = p.may.moi; p.may.moi = false; noiMuot(p, k, dt, doiCho, !moi); p.shadow.position.set(k.root.position.x, 0.03, k.root.position.z); nhinTheoBong(p, k, dt); return;
+    const moi = p.may.moi; p.may.moi = false; noiMuot(p, k, dt, doiCho, !moi); p.shadow.position.set(k.root.position.x, 0.03, k.root.position.z);
+    // (v36) máy chuyển động đã tự xoay cổ, đầu theo bóng (xem nhinTheo). Trước đây đoạn xoay đầu cũ vẫn chạy chồng lên nên đầu bị vặn gấp đôi, cúi quá mức
+    p.lookY = p.lookP = 0; return;
   }
   const snap = jump || p.dive > 0 || p.down > 0 || (p.trickFace != null && p.trick) || (ball.owner === p && p.setUntil > gt)
     || (p.mxA && p.aw > 0.3) || p.fallen > 0;
@@ -6363,6 +6457,7 @@ function updateCamera(dt) {
   if (window.__dbgCam) { camera.position.copy(window.__dbgCam.p); camera.lookAt(window.__dbgCam.l); return; }   // chỉ dùng khi kiểm thử
   const portrait = innerHeight > innerWidth;
   if (state === 'intro') { introCamera(); return; }
+  if (state === 'ao') { aoCam(dt); return; }
   if (demo) {
     camAngle += dt * 0.06;
     demoCam(camPos, _pcL); camera.position.lerp(camPos, 1 - Math.exp(-dt * 2)); camLook.lerp(_pcL, 1 - Math.exp(-dt * 2));
@@ -6421,12 +6516,45 @@ function setScreen(name) {
 let currentScreen = 'menu';
 
 function applyKits() {
-  const kit = KITS.find((k) => k.id === settings.kit) || KITS[1];
-  const opp = KITS.find((k) => k.id === kit.opp);
-  for (const [t, k] of [[teams[0], kit], [teams[1], opp]]) {
-    for (const p of t.players) if (!p.isGK) setKidColors(p.kid, { shirt: k.shirt, shorts: k.shorts, socks: k.shirt, trim: k.shorts });
+  const k = boAo(), chinh = [k.shirt, k.mau ? k.shirt2 : k.shirt], ban = chonXa(AO_BAN, [...chinh, '#4f8a3c'], (q) => q[0]);
+  const g0 = chonXa(AO_TM, [...chinh, ban[0]]), g1 = chonXa(AO_TM.filter((c) => c !== g0), [...chinh, ban[0], g0]);
+  for (const t of teams) {
+    const nha = t.idx === 0, g = nha ? g0 : g1;
+    for (const p of [...t.players, ...benched.filter((q) => q.team === t.idx)]) {
+      if (p.isGK) setKidColors(p.kid, { shirt: g, shirt2: g, mau: 0, shorts: '#1b2328', socks: g, trim: '#ffffff', num: '', logo: nha });
+      else if (nha) setKidColors(p.kid, { shirt: k.shirt, shirt2: k.shirt2 || k.shirt, mau: k.mau || 0, shorts: k.shorts, socks: k.socks, trim: k.trim, num: mauSo(k), logo: true });
+      else setKidColors(p.kid, { shirt: ban[0], shirt2: ban[0], mau: 0, shorts: ban[1], socks: ban[0], trim: ban[1], num: '', logo: false });
+    }
   }
-  $('chip0').style.background = kit.shirt; $('chip1').style.background = opp.shirt;
+  // trọng tài mặc đen; có đội mặc màu tối thì trọng tài đổi sang áo vàng chanh để khỏi lẫn
+  if (REF.k) { const toi = [...chinh, ban[0]].some((c) => sangMau(c) < 0.03); setKidColors(REF.k, toi ? { shirt: '#d6e021', shorts: '#16171a', socks: '#16171a', trim: '#16171a' } : { shirt: '#16171a', shorts: '#16171a', socks: '#16171a', trim: '#f2c200' }); }
+  $('chip0').style.background = k.mau ? `linear-gradient(90deg,${k.shirt} 50%,${k.shirt2} 50%)` : k.shirt; $('chip1').style.background = ban[0];
+}
+
+/* ---------- PHÒNG THAY ĐỒ (v36) ----------
+   Mở thẻ "Trang phục" ở màn hình chính: trận nền dừng lại, cả đội đứng trước máy quay mặc bộ áo đang chọn, ông Dù (số 10) đứng đầu.
+   Cứ vài giây bạn ấy tự quay lưng cho xem tên và số; bấm XEM MẶT SAU thì quay ngay. */
+const AO = { bat: false, t: 0, lung: false, doi: 0, x: 0, z: 2.6 };
+function phongAo(on) {
+  if (on === AO.bat || (on && !demo)) return; AO.bat = on; document.body.classList.toggle('phongAo', on);
+  if (!on) { for (const p of allPlayers) if (p.may) p.may.hm = null; onResize(); if (demo) kickoff(0); return; }
+  kickoff(0); state = 'ao'; AO.t = 0; AO.lung = false; AO.doi = 5.5;
+  const sao = pIdx(teams[0], 4), sau = teams[0].players.filter((p) => p !== sao), b = ball, cho = [[-0.62, -0.95], [0.66, -1.05], [-1.22, -1.75], [1.28, -1.85], [0.02, -2.0], [-1.9, -2.5]];
+  b.owner = null; b.x = AO.x + 0.34; b.z = AO.z + 0.30; b.y = BALL_R; b.vx = b.vy = b.vz = 0;
+  sau.sort((a, c) => (a.isGK ? 1 : 0) - (c.isGK ? 1 : 0)).forEach((p, i) => { p.x = AO.x + cho[i % 6][0]; p.z = AO.z + cho[i % 6][1]; }); sao.x = AO.x; sao.z = AO.z;
+  teams[1].players.forEach((p, i) => { p.x = HL - 1 - i * 1.2; p.z = -HW + 1; }); REF.x = -HL + 1; REF.z = -HW + 1; REF.vx = REF.vz = 0;
+  for (const p of allPlayers) { p.face = p.vf = 0; p.vx = p.vz = p.dvx = p.dvz = 0; if (p.may) { p.may.bat = false; p.may.hm = 0; } }
+}
+function aoStep(dt) {
+  AO.t += dt; if (AO.t > AO.doi) { AO.lung = !AO.lung; AO.doi = AO.t + (AO.lung ? 4.5 : 8); }
+  const sao = pIdx(teams[0], 4); for (const p of allPlayers) { p.dvx = p.dvz = 0; if (p.may) p.may.hm = p === sao && AO.lung ? Math.PI : 0; }
+  movePlayers(dt); DT.buoc(dt);
+}
+function aoXoay() { AO.lung = !AO.lung; AO.doi = AO.t + (AO.lung ? 7 : 12); }
+function aoCam(dt) {
+  const ng = innerWidth > innerHeight, f = ng ? 27 : 30, w = ng ? Math.min(0.62, $('menu').firstElementChild.getBoundingClientRect().right / innerWidth) : 0, d = ng ? 4.5 : 8.6, h = Math.tan(f * Math.PI / 360) * d, k = AO.t < 0.05 ? 1 : 1 - Math.exp(-dt * 6);
+  const X = AO.x - w * h * innerWidth / innerHeight, Y = ng ? 0.80 : 0.80 - 0.70 * h; camPos.set(X, Y + 0.34, AO.z + d); _pcL.set(X, Y, AO.z);
+  camera.position.lerp(camPos, k); camLook.lerp(_pcL, k); camera.lookAt(camLook); camera.fov += (f - camera.fov) * k; camera.updateProjectionMatrix();
 }
 
 let lastHud = '', lastMode = null, lastSetKey = '', chipT = -9;
@@ -6555,12 +6683,18 @@ function updateHUD() {
   document.body.classList.toggle('intro', state === 'intro');
   const chg = input.charging ? input.charge : input.pCharging ? input.pCharge : -1;   // thanh lực dùng chung cho SÚT và CHUYỀN
   $('thanhLuc').classList.toggle('an', chg < 0);
-  if (chg >= 0) $('thanhLuc').firstElementChild.style.width = `${Math.min(1, chg) * 100}%`;
+  if (chg >= 0) {
+    $('thanhLuc').firstElementChild.style.width = `${Math.min(1, chg) * 100}%`;
+    // vùng xanh: thả tay trong khoảng này là vừa lực (bóng vào khung thành, không non, không vọt xà)
+    let v = null; if (input.charging && !(c && c.setUntil > gt)) v = [0.35, 0.94]; else if (input.pCharging === 'lob' && c && chipZone(c)) { const g = ngamBong(c, huongCan(c)), d = Math.hypot(teams[0].dir * HL - ball.x, g.z - ball.z), w0 = Math.max(0, (d - tamBong(0)) / (tamBong(1) - tamBong(0))); v = [w0 - 0.10, w0 + ({ easy: 9, normal: 0.78, hard: 0.52 }[settings.level] || 0.78)]; }
+    else if (input.pCharging === 'pass' && nutGon() && giuDuocKhe(c)) v = [KHE_TU, 1];
+    const e = $('vungVua'); e.style.display = v ? 'block' : 'none'; if (v) { const a = clamp(v[0], 0, 1), b = clamp(v[1], 0, 1); e.style.left = a * 100 + '%'; e.style.width = Math.max(0, b - a) * 100 + '%'; }
+  }
   $('xoayNgang').classList.toggle('an', !(isTouch && currentScreen === 'play' && innerHeight > innerWidth));
 }
 
 function startMatch() {
-  Sound.init();
+  phongAo(false); Sound.init();
   settings.home = $('tenNha').value.trim() || 'Đội Times';
   settings.away = $('tenKhach').value.trim() || 'Đội Bạn';
   saveSettings();
@@ -6591,6 +6725,7 @@ function goMenu() {
   teams[0].score = teams[1].score = 0; resetEnds();
   setScreen('menu');
   kickoff(Math.random() < 0.5 ? 0 : 1);
+  if (window.__theAo && window.__theAo()) phongAo(true);
 }
 
 function togglePause(force) {
@@ -6634,13 +6769,6 @@ function showEnd() {
 
 function buildMenu() {
   $('tenNha').value = settings.home; $('tenKhach').value = settings.away;
-  const mau = $('chonMau');
-  for (const k of KITS) {
-    const b = document.createElement('button');
-    b.className = 'mau' + (k.id === settings.kit ? ' chon' : ''); b.style.background = k.shirt; b.title = k.id;
-    b.onclick = () => { settings.kit = k.id; mau.querySelectorAll('.mau').forEach((x) => x.classList.remove('chon')); b.classList.add('chon'); applyKits(); };
-    mau.appendChild(b);
-  }
   const group = (id, opts, key, onPick) => {
     const el = $(id);
     for (const [v, label] of opts) {
@@ -6704,6 +6832,7 @@ function buildMenu() {
   });
   $('chkIntro').checked = settings.intro !== false;
   $('chkIntro').onchange = () => { settings.intro = $('chkIntro').checked; saveSettings(); };
+  $('nutDoiGoc').onclick = () => gocKhac();
   $('nutBoQua').onclick = () => { if (state === 'replay') endReplay(); else if (state === 'goal') MUNG.boQua(); else endIntro(); };
   $('chkTuChay').checked = settings.autoRun !== false;
   $('chkTuChay').onchange = () => { settings.autoRun = $('chkTuChay').checked; saveSettings(); };
@@ -7006,7 +7135,7 @@ function guidePages() {
 <tr><td>🕹 <b>Cần điều khiển</b></td><td>Đặt ngón tay vào nửa trái màn hình rồi kéo về hướng muốn chạy. Kéo <b>ra ngoài vòng tròn</b> (cần sáng màu cam): <b>chạy nhanh</b>.</td></tr>
 <tr><td>🔴 <b>SÚT</b></td><td>Khi có bóng. Chạm nhanh: sút nhẹ. <b>Giữ lâu rồi thả ra</b>: sút mạnh (thanh lực ở dưới màn hình). Bóng bổng đang tới: nút đổi thành <b>ĐÁNH ĐẦU</b>, bấm trước khi bóng tới.</td></tr>
 <tr><td>🔵 <b>CHUYỀN</b></td><td><b>Nhấn nhanh</b>: chuyền tới chân bạn theo hướng đang chạy. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống sau lưng đối phương cho bạn chạy tới.</td></tr>
-<tr><td>🟢 <b>BỔNG</b></td><td>Chuyền bổng qua đầu đối phương; giữ càng lâu bóng bay càng xa. Ở cánh gần khung thành đội bạn nút đổi thành <b>TẠT</b>.</td></tr>
+<tr><td>🟢 <b>BỔNG</b></td><td>Bóng bay bổng <b>đúng hướng kéo cần</b>, giữ càng lâu bay càng xa (vòng trắng trên sân báo chỗ rơi). Hướng về khung thành đội bạn thì nút đổi thành <b>SÚT BỔNG</b>, ở cánh thì thành <b>TẠT</b>.</td></tr>
 <tr><td>🟡 <b>LỪA</b></td><td>Lừa qua người, game tự chọn động tác hợp tình huống. Nút nhấp nháy là lúc bấm dễ qua người nhất.</td></tr>
 <tr><td>🟢 <b>CƯỚP</b></td><td>Khi đội bạn có bóng, nút SÚT đổi thành CƯỚP: <b>đứng sát</b> bạn đang giữ bóng rồi bấm.</td></tr>
 <tr><td>🔵 <b>ĐỔI NGƯỜI</b></td><td>Khi mình không có bóng: chuyển sang điều khiển bạn khác ở gần bóng hơn.</td></tr>
@@ -7019,7 +7148,7 @@ function guidePages() {
 <tr><td>🟣 <b>XOẠC</b></td><td>Chỉ hiện khi mình không có bóng: <b>lao người</b> tới cướp bóng từ xa 2–3 bước. Xoạc trượt sẽ ngã một chút; xoạc <b>từ phía sau</b> dễ bị thổi phạt.</td></tr>
 <tr><td>🔴 <b>SÚT</b> khi bóng<br>đang tới</td><td>Bóng bổng hoặc đường chuyền đang tới con: nút đổi thành <b>SÚT đánh đầu / 1 chạm</b>, nút XOẠC ẩn đi. Bấm trước khi bóng tới (vòng dưới chân chuyển cam), bóng tới là cầu thủ đá luôn. Bấm <b>CHUYỀN</b> thì chuyền 1 chạm.</td></tr>
 <tr><td>🔵 <b>CHUYỀN</b></td><td>Chuyền cho bạn cùng đội theo hướng đang chạy, bạn nhận sẽ tự chạy ra đón. <b>Nhấn nhanh</b>: bóng vừa đủ tới bạn; <b>giữ lâu rồi thả</b>: bóng đi căng hơn (xem thanh lực). Khi không có bóng: nút đổi thành <b>ĐỔI NGƯỜI</b>.</td></tr>
-<tr><td>🟣 <b>BỔNG</b></td><td>Khi có bóng: chuyền bổng qua đầu đối thủ; ở cánh gần khung thành đội bạn thì nút đổi thành <b>TẠT</b>: tạt bóng vào vòng cấm (vòng cam chỉ chỗ tạt). Giữ càng lâu bóng bay càng cao, càng xa.</td></tr>\n<tr><td>⚪ <b>KHE</b></td><td>Chọc khe: game tự tìm khoảng trống sau lưng hậu vệ đội bạn, chuyền vào đó để bạn mình chạy tới nhận. Giữ càng lâu bóng đi càng xa, càng căng.</td></tr><tr><td>🟡 <b>LỪA</b></td><td>Khi có bóng: <b>lừa qua người</b>, game tự chọn động tác hợp tình huống (xem trang <b>Lừa bóng qua người</b>). Đường chuyền đang lăn tới: <b>giả vờ đỡ bóng</b>. Nút <b>sáng lên</b> là đúng lúc lừa.</td></tr>\n<tr><td>🟠 <b>NHANH</b></td><td>Giữ nút để chạy nhanh hơn.</td></tr>\n<tr><td>⬜ Nút 4 góc<br>(trên, bên phải)</td><td>Bật / tắt <b>toàn màn hình</b> (iPad, máy tính bảng). Bấm VÀO SÂN là game tự vào toàn màn hình.</td></tr>
+<tr><td>🟣 <b>BỔNG</b></td><td>Khi có bóng: đá bổng <b>đúng hướng kéo cần</b>, giữ càng lâu bay càng xa (vòng trắng trên sân báo chỗ rơi). Hướng về khung thành đội bạn thì nút đổi thành <b>SÚT BỔNG</b>; ở cánh gần khung thành thì thành <b>TẠT</b>: tạt bóng vào vòng cấm (vòng cam chỉ chỗ tạt).</td></tr>\n<tr><td>⚪ <b>KHE</b></td><td>Chọc khe: game tự tìm khoảng trống sau lưng hậu vệ đội bạn, chuyền vào đó để bạn mình chạy tới nhận. Giữ càng lâu bóng đi càng xa, càng căng.</td></tr><tr><td>🟡 <b>LỪA</b></td><td>Khi có bóng: <b>lừa qua người</b>, game tự chọn động tác hợp tình huống (xem trang <b>Lừa bóng qua người</b>). Đường chuyền đang lăn tới: <b>giả vờ đỡ bóng</b>. Nút <b>sáng lên</b> là đúng lúc lừa.</td></tr>\n<tr><td>🟠 <b>NHANH</b></td><td>Giữ nút để chạy nhanh hơn.</td></tr>\n<tr><td>⬜ Nút 4 góc<br>(trên, bên phải)</td><td>Bật / tắt <b>toàn màn hình</b> (iPad, máy tính bảng). Bấm VÀO SÂN là game tự vào toàn màn hình.</td></tr>
 <tr><td>⏸ 🔊</td><td>Tạm dừng trận; bật/tắt âm thanh.</td></tr>
 </table><p>Nên <b>xoay ngang</b> máy để nhìn được rộng sân hơn.</p>`,
   };
@@ -7104,7 +7233,7 @@ ${F7 ? `<li><b>Đội hình</b>: ${FORM_KEYS.map((k) => `<b>${k}</b> – ${FORM_
       title: 'Mẹo để ghi nhiều bàn',
       html: `${svgSut()}<ul>
 <li><b>Ngắm góc sút:</b> trong lúc giữ nút SÚT, đẩy <b>lên</b> hoặc <b>xuống</b> để di chuyển <b>vòng vàng</b> trong khung thành, thả tay là bóng bay tới đó. Không ngắm thì bóng tự bay về góc xa thủ môn.</li>
-<li><b>Sút sấm sét:</b> giữ nút SÚT tới khi thanh lực đầy rồi thả. Bóng bay rất nhanh, có vệt lửa phía sau.</li>\n<li>Vòng dưới chân chuyển <b>đỏ</b> là có đối thủ chặn trước mặt, sắp bị cướp: chuyền hoặc đổi hướng ngay. Đối thủ đuổi sau lưng thì không cướp được bóng của con.</li>\n<li>Vào gần khung thành rồi hãy sút. Sút từ xa thủ môn dễ bắt được.</li>
+<li><b>Thanh lực:</b> thả tay khi vạch màu nằm trong <b>khung trắng</b> là vừa lực.</li>\n<li><b>Cứa lòng:</b> đứng chếch một bên, ngắm góc xa, giữ nút SÚT tới khoảng giữa thanh lực: bóng vòng ra ngoài tầm với của thủ môn rồi cong vào sát cột.</li>\n<li><b>Sút căng, sệt:</b> thả nút SÚT xong <b>bấm thêm một lần nữa ngay</b> lúc cầu thủ đang vung chân: bóng đi nhanh, là là mặt sân.</li>\n<li><b>Sút sấm sét:</b> giữ nút SÚT tới khi thanh lực đầy rồi thả. Bóng bay rất nhanh, có vệt lửa phía sau.</li>\n<li><b>Giữ nút CƯỚP:</b> đội bạn có bóng thì giữ nút CƯỚP, cầu thủ của con tự chạy áp sát và thò chân lấy bóng khi tới tầm.</li>\n<li>Vòng dưới chân chuyển <b>đỏ</b> là có đối thủ chặn trước mặt, sắp bị cướp: chuyền hoặc đổi hướng ngay. Đối thủ đuổi sau lưng thì không cướp được bóng của con.</li>\n<li>Vào gần khung thành rồi hãy sút. Sút từ xa thủ môn dễ bắt được.</li>
 <li>Bị kèm sát thì chuyền cho bạn đứng trống, rồi chạy lên nhận lại bóng.</li>
 <li><b>Mức Vừa, Khó</b> chơi thật hơn: cầu thủ chạy có đà (muốn đổi hướng phải hãm lại), chạy nhanh thì bóng đi xa chân dễ bị cướp, bóng chuyền căng có thể đỡ hỏng. Gặp đối thủ thì chạy chậm lại, giữ bóng sát chân.</li>
 <li>Bóng bay như thật: sút căng bóng chậm dần, bổng thì bóng "treo" lâu trên không. Ghi bàn xong game <b>phát lại quay chậm</b>; bấm <b>Bỏ qua</b> để giao bóng ngay.</li>
@@ -7151,7 +7280,7 @@ function hintText(key) {
     case 'shoot': return T ? 'Gần khung thành rồi! <b>Giữ nút SÚT rồi thả ra</b> để sút' : `Gần khung thành rồi! Giữ ${K('SPACE')} rồi thả ra để sút`;
     case 'trick': return T ? 'Có đối thủ chặn trước mặt: bấm <b>LỪA</b> để qua người (xỏ háng, flip flap, quay 360). Nút LỪA <b>sáng lên</b> là đúng lúc!' : `Có đối thủ chặn trước mặt: bấm ${K('U')} để lừa qua người (xỏ háng, flip flap, quay 360)`;
     case 'pass': return T ? 'Bị kèm sát! Bấm <b>CHUYỀN</b> để chuyền cho bạn' : `Bị kèm sát! Bấm ${K('K')} để chuyền cho bạn`;
-    case 'tackle': return T ? 'Đội bạn có bóng: chặn <b>trước mặt</b> bạn ấy rồi bấm <b>CƯỚP</b>, còn cách vài bước thì bấm <b>XOẠC</b>' : `Đội bạn có bóng: chặn trước mặt rồi bấm ${K('SPACE')} để cướp, cách vài bước bấm ${K('L')} để xoạc`;
+    case 'tackle': return T ? 'Đội bạn có bóng: <b>giữ nút CƯỚP</b> để cầu thủ tự chạy áp sát rồi lấy bóng; còn cách vài bước có thể bấm <b>XOẠC</b>' : `Đội bạn có bóng: giữ ${K('SPACE')} để tự áp sát và cướp bóng, cách vài bước bấm ${K('L')} để xoạc`;
     case 'switch': return T ? 'Con đang ở xa bóng: bấm <b>ĐỔI NGƯỜI</b> để chọn bạn gần bóng hơn' : `Con đang ở xa bóng: bấm ${K('K')} để đổi sang bạn gần bóng hơn`;
     case 'lost': return 'Bị cướp bóng! Vòng dưới chân chuyển <b>đỏ</b> là có đối thủ chặn trước mặt: hãy chuyền, đổi hướng hoặc bấm <b>LỪA</b> ngay';
     case 'passHold': return T && nutGon() ? '<b>Nhấn nhanh</b> CHUYỀN: bóng tới chân bạn. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống phía trước cho bạn chạy tới' : T ? 'Giữ <b>CHUYỀN</b> càng lâu bóng đi càng căng (xem thanh lực), thả tay là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn' : `Giữ ${K('K')} càng lâu bóng đi càng căng (xem thanh lực), thả phím là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn`;
@@ -7170,7 +7299,7 @@ function hintText(key) {
     case 'foulBy': return 'Con vừa <b>phạm lỗi</b>! Xoạc hay cướp bóng <b>từ phía sau lưng</b> rất dễ bị thổi phạt. Hãy chạy chặn trước mặt rồi mới vào bóng';
     case 'fouled': return 'Đội bạn phạm lỗi: đội mình được <b>đá phạt</b>!';
     case 'gkHold': return 'Thủ môn đội bạn đang ôm bóng, không cướp được. Lùi về chờ nhé!';
-    case 'tooFar': return T ? 'Xa quá! Chạy sát hơn rồi bấm CƯỚP, hoặc bấm <b>XOẠC</b> để lao tới' : `Xa quá! Chạy sát hơn rồi bấm ${K('SPACE')}, hoặc bấm ${K('L')} để xoạc`;
+    case 'tooFar': return T ? 'Còn xa bóng: <b>giữ nguyên nút CƯỚP</b> để cầu thủ tự chạy áp sát, hoặc bấm <b>XOẠC</b> để lao tới' : `Còn xa bóng: giữ nguyên ${K('SPACE')} để tự áp sát, hoặc bấm ${K('L')} để xoạc`;
     case 'power': return T ? 'Giữ nút SÚT lâu hơn một chút thì bóng bay mạnh hơn' : `Giữ ${K('SPACE')} lâu hơn một chút thì bóng bay mạnh hơn`;
     case 'sprint': return T ? (nutGon() ? 'Kéo cần <b>ra ngoài vòng tròn</b> để chạy nhanh hơn' : 'Giữ nút <b>NHANH</b> để chạy nhanh hơn') : `Giữ ${K('SHIFT')} để chạy nhanh hơn`;
     default: return '';
@@ -7337,7 +7466,7 @@ function frame(d) {
     if (acc >= STEP) acc %= STEP;                                    // máy bị khựng lâu: bỏ phần dồn lại, không chạy đuổi
     time += q;
     if (!demo && !pso && settings.replay !== false && state === 'goal' && stateT < 0.3 && !daLuot) { daLuot = true; luot(); }
-    if (state === 'replay' && rep && !rep.luot && rep.end - rep.t < 0.12) { rep.luot = true; luot(); }
+    if (state === 'replay' && rep && !rep.luot && rep.k === rep.ds.length - 1 && rep.ds[rep.k].b - rep.t < 0.12 * rep.ds[rep.k].n) { rep.luot = true; luot(); }
     if (state === 'play') daLuot = false;
     if (state === 'replay') renderReplay(d, time);
     else { NS.doi(acc / STEP); updateVisuals(q, time); updateCamera(d); updateNameLabel(); NS.tra(); }
@@ -7581,3 +7710,49 @@ const MAU = (() => {
   }
   window.__mau = () => (on ? canh : -1); return { bat, tat, buoc, get on() { return on; }, get canh() { return canh; } };
 })();
+
+// logo Times Schools (ảnh anh Nam gửi 01/01/2027), dùng cho hình vẽ bộ áo trong màn hình chọn trang phục. Trên áo 3D dùng bản nét hơn: godot/tex/logo.anh
+const LOGO_TS = 'data:image/webp;base64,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';
+/* ---------- MÀN HÌNH CHỌN TRANG PHỤC (v36) ----------
+   12 bộ có sẵn; bên dưới là phần tự phối: chọn kiểu áo, chọn món cần tô (áo, màu phụ, quần, tất) rồi chạm vào ô màu.
+   Sửa một bộ có sẵn thì bộ đang mặc thành "Con tự phối", bộ gốc giữ nguyên. Cầu thủ 3D bên phải thay áo ngay. */
+{
+  const el = $('to-ao'), tab = $('theMenu');
+  const svg0 = document.createElement('div'); svg0.innerHTML = `<svg width="0" height="0" style="position:absolute"><defs><image id="logoTS" href="${LOGO_TS}" width="100" height="100"/><path id="aoThan" d="M31 11 41 7Q50 15 59 7L69 11 73 38 72 90Q50 94 28 90L27 38Z"/><path id="aoTayT" d="M31 11 8 27 18 47 28 41Z"/><path id="aoTayP" d="M69 11 92 27 82 47 72 41Z"/></defs></svg>`; document.body.appendChild(svg0);
+  let so = 0;
+  function veAo(k, rong = false) {
+    const i = 'ca' + (so++), A = k.shirt, B = k.shirt2 || k.shirt, m = k.mau || 0, n = mauSo(k); let h = '';
+    if (m === 1) for (let x = 29.5; x < 74; x += 11.5) h += `<rect x="${x}" width="6" height="96" fill="${B}"/>`;
+    if (m === 2) for (let y = 14; y < 92; y += 20) h += `<rect x="20" y="${y}" width="60" height="10" fill="${B}"/>`;
+    if (m === 3) h = `<rect x="50" width="40" height="96" fill="${B}"/>`;
+    if (m === 4) h = `<path d="M22 10 34 3 80 82 68 92Z" fill="${B}"/>`;
+    if (m === 6) h = `<path d="M22 52 50 76 78 52V64L50 88 22 64ZM22 40 50 64 78 40V44L50 68 22 44Z" fill="${B}"/>`;
+    const tT = m === 5 ? B : A, tP = m === 5 || m === 3 ? B : A, vien = 'stroke="rgba(40,20,10,.35)" stroke-width="1.3" stroke-linejoin="round"';
+    return `<svg viewBox="4 2 92 ${rong ? 128 : 92}"><clipPath id="${i}"><use href="#aoThan"/></clipPath>`
+      + (rong ? `<path d="M30 88H70L75 124H53L50 104 47 124H25Z" fill="${k.shorts}" ${vien}/>` : '')
+      + `<use href="#aoTayT" fill="${tT}" ${vien}/><use href="#aoTayP" fill="${tP}" ${vien}/><use href="#aoThan" fill="${A}"/><g clip-path="url(#${i})">${h}</g><use href="#aoThan" fill="none" ${vien}/>`
+      + `<path d="M41 7Q50 15 59 7L57.500 5.500Q50 11 42.500 5.500Z" fill="${k.trim}"/><path d="M8 27 18 47 20.500 45.500 10.500 25.300ZM92 27 82 47 79.500 45.500 89.500 25.300Z" fill="${k.trim}"/>`
+      + (n === 'none' ? '' : `<text x="50" y="${m === 6 ? 57 : 66}" text-anchor="middle" font-family="So,sans-serif" font-weight="800" font-size="25" fill="${n}" ${m && m !== 5 ? `stroke="${sangMau(n) > 0.4 ? '#10182a' : '#fff'}" stroke-width="2.600" paint-order="stroke"` : ''}>10</text>`)
+      + `<use href="#logoTS" transform="translate(54 19) scale(.155)"/></svg>`;
+  }
+  const MON = [['shirt', 'Áo'], ['shirt2', 'Màu phụ'], ['shorts', 'Quần'], ['socks', 'Tất']]; let mon = 'shirt';
+  // bản riêng của con: chép từ bộ đang mặc rồi sửa; viền và màu số tự tính lại cho dễ đọc
+  function tuPhoi(sua) { const k = Object.assign({}, boAo(), sua, { id: 'tu', ten: 'Con tự phối', num: '' }); k.trim = k.mau || tuongPhan(k.shirt, k.shirt2) > 1.6 ? k.shirt2 : k.shorts; if (k.mau === 5 && tuongPhan(k.shirt2, k.shirt) > 2.6) k.num = k.shirt2; settings.aoTu = k; settings.kit = 'tu'; xong(); }
+  function xong() { saveSettings(); applyKits(); ve(); }
+  function ve() {
+    const k = boAo(), ds = settings.aoTu ? [settings.aoTu, ...KITS] : KITS;
+    el.innerHTML = `<div class="tenAo">${esc(k.ten)}</div><div class="dsAo">${ds.map((q) => `<button data-id="${q.id}" class="${q.id === (settings.kit === 'tu' && settings.aoTu ? 'tu' : k.id) ? 'chon' : ''}" aria-label="${esc(q.ten)}">${veAo(q, true)}${q.id === 'tu' ? '<i>Tự phối</i>' : ''}</button>`).join('')}</div>`
+      + `<div class="nhanAo">Kiểu áo</div><div class="kieuAo">${KIEU_AO.map((t, i) => `<button data-k="${i}" class="${i === (k.mau || 0) ? 'chon' : ''}" aria-label="${t}">${veAo({ shirt: '#c9b68f', shirt2: '#8c0f14', mau: i, trim: '#8c0f14', num: 'none' })}<span>${t}</span></button>`).join('')}</div>`
+      + `<div class="nhanAo">Tô màu</div><div class="monAo">${MON.map(([v, t]) => `<button data-m="${v}" class="${v === mon ? 'chon' : ''}"><b style="background:${k[v] || k.shirt}"></b>${t}</button>`).join('')}</div>`
+      + `<div class="bangMau">${MAU_AO.map(([t, c]) => `<button data-c="${c}" title="${t}" aria-label="${t}" class="${(k[mon] || '').toLowerCase() === c ? 'chon' : ''}" style="background:${c}"></button>`).join('')}</div>`;
+    for (const u of el.querySelectorAll('.kieuAo use[href="#logoTS"]')) u.remove();
+    for (const b of el.querySelectorAll('[data-id]')) b.onclick = () => { settings.kit = b.dataset.id; xong(); };
+    for (const b of el.querySelectorAll('[data-k]')) b.onclick = () => { const q = boAo(), i = +b.dataset.k, s2 = i && xaMau(q.shirt, q.shirt2 || q.shirt) < 90 ? (sangMau(q.shirt) > 0.5 ? '#be2026' : '#f5f5f5') : q.shirt2; if (i && mon === 'shorts') mon = 'shirt2'; tuPhoi({ mau: i, shirt2: s2 }); };
+    for (const b of el.querySelectorAll('[data-m]')) b.onclick = () => { mon = b.dataset.m; ve(); };
+    for (const b of el.querySelectorAll('[data-c]')) b.onclick = () => tuPhoi({ [mon]: b.dataset.c });
+  }
+  window.__theAo = () => { const b = tab && tab.querySelector('.chon'); return !!b && b.dataset.t === 'ao'; };
+  if (tab) for (const b of tab.children) b.addEventListener('click', () => { const on = b.dataset.t === 'ao'; if (on) { const c = el.scrollTop; ve(); el.scrollTop = c; } phongAo(on); });
+  $('nutXoayAo').onclick = () => aoXoay();
+  ve();
+}
