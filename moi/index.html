@@ -156,6 +156,8 @@ kbd.dai{min-width:90px}
 .hdNut{display:grid;grid-template-columns:1fr 1.7fr 1.3fr;gap:12px}.hdNut .nutLon{font-size:clamp(13px,2.3vmin,18px);padding:11px 4px}
 /* ---------- Gợi ý trong trận ---------- */
 #goiY{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translate(-50%,-20px);max-width:min(560px,62vw);background:rgba(251,243,224,.97);color:var(--muc);border-radius:12px;padding:8px 15px;font-weight:700;font-size:clamp(14px,2vw,17px);line-height:1.35;box-shadow:0 0 0 2px var(--do),0 6px 20px rgba(0,0,0,.35);display:flex;gap:9px;align-items:center;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s}
+#raDa{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:clamp(132px,17.5vw,214px);height:auto;border-radius:8px;box-shadow:0 0 0 2px rgba(255,233,184,.75);opacity:.92;pointer-events:none}
+.datBong #raDa,.intro #raDa,.phatLai #raDa{display:none}
 #goiY.hien{opacity:1;transform:translate(-50%,0)}
 @media (max-width:640px){#goiY{top:calc(140px + env(safe-area-inset-top));max-width:88vw}}
 #goiY .bong{font-size:1.25em}
@@ -417,7 +419,7 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=d89317efce"></script>
+<script src="nao.js?v=c37dd80ed8"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),
