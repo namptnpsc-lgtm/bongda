@@ -1355,7 +1355,9 @@ const DT = (() => {
       s.tiT = gt; D.tay[0].muot = D.tay[1].muot = true;
       const k = s.tiB, m = k ? -1 : 1; D.v = 7; D.NG = kep(l, -1, 1) * w * (co ? 0.15 : 0.20); D.GAP = w * (co ? 0.17 : 0.12) * (f < -0.3 ? 1.25 : 1); D.XOAY = -m * w * Math.abs(l) * (co ? 0.20 : -0.10);
       const T = D.tay[k], X = D.tay[1 - k], h = 0.5 * (S.cao + C.cao); if (T.he !== 1) { T.he = 1; if (T.w < 0.02) T.co = false; } T.v = 8; T.W = (co ? w : w * em((0.90 - d) / 0.22)) * (f > 0.75 ? 0.35 : 0.85);          // bạn có bóng đưa tay ra trước, bạn kia vào thật sát mới đặt tay lên (cùng đưa ra một lúc thì hai bàn tay chạm nhau như nắm tay)
-      T.X = C.rx - dx / d * 0.17 - (co ? n_ * 0.05 : -n_ * 0.03); T.Z = C.rz - dz / d * 0.17 - (co ? c * 0.05 : -c * 0.03); T.Y = (co ? 0.93 : 0.99) * h;
+      // đặt tay vào ngực – vai THẬT của bạn kia (bạn ấy đang cúi người chạy thì vai thấp và chúi ra trước): trước đây lấy theo chỗ đứng nên có lúc bàn tay chạm vào mặt bạn
+      const e_ = s.tiQ.kid.bones[4].matrixWorld.elements, gx = e_[12] - S.rx, gz = e_[14] - S.rz, g_ = Math.hypot(gx, gz) || 1, gan = g_ < 1.5 && Math.hypot(e_[12] - C.rx, e_[14] - C.rz) < 0.6, ux = gan ? gx / g_ : dx / d, uz = gan ? gz / g_ : dz / d;
+      T.X = (gan ? e_[12] : C.rx) - ux * 0.15 - (co ? n_ * 0.05 : -n_ * 0.03); T.Z = (gan ? e_[14] : C.rz) - uz * 0.15 - (co ? c * 0.05 : -c * 0.03); T.Y = Math.min((co ? 0.93 : 0.99) * h, gan ? e_[13] * 0.96 : 9);
       if (X.he !== 0) { X.he = 0; if (X.w < 0.02) X.co = false; } X.v = 7; X.W = 0.45 * w; X.X = -m * 0.33; X.Y = -0.17; X.Z = 0.06;          // tay bên kia dang nhẹ giữ thăng bằng
     }
   }
