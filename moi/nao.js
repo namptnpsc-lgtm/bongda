@@ -7022,6 +7022,7 @@ function startMatch() {
 }
 
 function goMenu() {
+  if (!demo) chotToc();
   demo = true; paused = false; controlled = null; input.charging = false; input.pCharging = null;
   pso = null; document.body.classList.remove('luanLuu'); restoreBench(); refReset();
   teams[0].ai = HOME_AI; teams[1].ai = LEVELS.normal;
@@ -7065,6 +7066,7 @@ function showEnd() {
   $('kqVua').innerHTML = best ? `⭐ Vua phá lưới: <b>${esc(best.name)}</b> (${esc(best.t.name)}) – ${bn} bàn` : '';
   const ps = matchStats.poss[0] + matchStats.poss[1] || 1, p0 = Math.round(matchStats.poss[0] / ps * 100);
   $('kqVua').innerHTML += `<div style="margin-top:6px;color:#4a6178;font-weight:600">${[`Cú sút: ${matchStats.shots[0]} – ${matchStats.shots[1]}`, `Kiểm soát bóng: ${p0}% – ${100 - p0}%`, settings.fouls !== false && `Phạm lỗi: ${matchStats.fouls[0]} – ${matchStats.fouls[1]}`, `Lừa qua người: ${matchStats.tricks[0]}`].filter(Boolean).map((t) => `<span style="white-space:nowrap">${t}</span>`).join(' &nbsp;•&nbsp; ')}</div>`;
+  chotToc(); if (settings.toc) $('kqVua').innerHTML += `<div style="margin-top:8px;color:#8a7668;font-size:12px">${chuToc()}</div>`;
   const cd = matchStats.cards;
   if (cd && cd[0][0] + cd[0][1] + cd[1][0] + cd[1][1] > 0)
     $('kqVua').innerHTML += `<div style="margin-top:4px;color:#4a6178;font-weight:600">🟨 Thẻ vàng: ${cd[0][0]} – ${cd[1][0]} &nbsp;•&nbsp; 🟥 Thẻ đỏ: ${cd[0][1]} – ${cd[1][1]}</div>`;
@@ -7072,6 +7074,7 @@ function showEnd() {
 }
 
 function buildMenu() {
+  veToc();
   $('tenNha').value = settings.home; $('tenKhach').value = settings.away;
   const group = (id, opts, key, onPick) => {
     const el = $(id);
@@ -7250,25 +7253,39 @@ function updateGfxLabel() {
 // BẬC ĐỒ HOẠ 0..5 (Godot đọc ở F[1]): số điểm ảnh, khử răng cưa, độ nét bóng đổ tăng dần. Chọn tay: Thấp = 1, Vừa = 3, Cao = 5.
 // Tự động: khởi đầu bậc 3 (máy cảm ứng) hoặc 4, cứ 3 giây trong trận đo 1 lần: dưới 52 hình/giây thì hạ 1 bậc, đều 58–60 trong
 // 15 giây thì thử lên 1 bậc; lên mà tụt nhịp thì quay lại và khoá, để hình luôn mượt mà vẫn nét nhất có thể.
-const BAC_TAY = { low: 1, medium: 3, high: 5 }, perf = { t: 0, n: 0, fast: 0, lowered: false, bac: -1, truoc: 0, thu: 0, tran: 5, khoa: false, nghi: 0 };
+const BAC_TAY = { low: 1, medium: 3, high: 5 }, perf = { t: 0, n: 0, tre: 0, fast: 0, lowered: false, bac: -1, truoc: 0, thu: 0, tran: 5, khoa: false, nghi: 0 };
 const bacDoHoa = () => { if (settings.gfx !== 'auto') return BAC_TAY[settings.gfx] ?? 3; if (perf.bac < 0) perf.bac = Number.isInteger(settings.gfxBac) ? clamp(settings.gfxBac, 0, 5) : (isTouch ? 3 : 4); return perf.bac; };
 function doiBac(b) { perf.bac = settings.gfxBac = clamp(b, 0, 5); perf.nghi = 1.5; perf.fast = 0; saveSettings(); updateGfxLabel(); }
+/* (v41) ĐO BẰNG SỐ HÌNH BỊ TRỄ thay cho số hình trung bình: màn hình 60 nhịp/giây mà cứ vài hình lại trễ 1 nhịp thì trung bình vẫn 54 hình/giây nhưng mắt thấy giật.
+   Đo ngay từ màn hình chính (trận nền cũng vẽ đủ cảnh) nên lúc vào trận đã ở đúng bậc, không phải vừa đá vừa hạ dần. */
 function autoGfx(realDt) {
-  if (settings.gfx !== 'auto' || state !== 'play' || paused || document.hidden || (demo && !window.__mauOn)) { perf.t = perf.n = 0; return; }
+  const do_ = state === 'play' && !paused && !document.hidden; if (do_ && !demo) ghiToc(realDt);
+  if (settings.gfx !== 'auto' || !do_ || (demo && AO.bat)) { perf.t = perf.n = perf.tre = 0; return; }
   if (perf.nghi > 0) { perf.nghi -= realDt; return; }                       // vừa đổi bậc: bỏ qua lúc máy dựng lại vùng nhớ
-  perf.t += Math.min(realDt, 0.5); perf.n++; if (perf.t < 3) return;
-  const fps = perf.n / perf.t, b = bacDoHoa(); perf.t = perf.n = 0;
-  if (perf.thu && fps < 52) { perf.tran = b - 1; perf.thu = 0; doiBac(b - 1); return; }          // vừa thử lên bậc mà tụt nhịp: quay lại, không thử nữa
+  const d = Math.min(realDt, 0.5); perf.t += d; perf.n++; if (d > 0.0215) perf.tre = (perf.tre || 0) + Math.min(4, Math.round(d * 60) - 1); if (perf.t < (demo ? 2 : 3)) return;
+  const fps = perf.n / perf.t, tre = perf.tre / (perf.n + perf.tre), b = bacDoHoa(), cham = fps < 52 || tre > 0.10; perf.t = perf.n = perf.tre = 0;
+  if (perf.thu && cham) { perf.tran = b - 1; perf.thu = 0; doiBac(b - 1); return; }          // vừa thử lên bậc mà tụt nhịp: quay lại, không thử nữa
   perf.thu = 0;
-  if (fps < 52 && !perf.khoa) {
+  if (cham && !perf.khoa) {
     // màn hình chỉ hiện được 60, 30, 20 hình/giây nên hạ 1 bậc có khi chưa thấy đổi, cứ hạ tiếp. Hạ tới đáy mà vẫn đúng 30 hình/giây
     // (máy đang bật chế độ tiết kiệm pin, trình duyệt ghim nhịp 30) thì trả lại bậc ban đầu cho nét, thôi không hạ nữa
     if (!perf.daHa || fps > perf.truoc * 1.15) { perf.truoc = fps; perf.daHa = 0; }
-    if (b > 0) { perf.daHa++; doiBac(b - 1); }
+    if (b > 0) { perf.daHa++; doiBac(b - 1); if (!demo) perf.tran = Math.min(perf.tran, b - 1); }          // đang đá mà phải hạ thì thôi không thử lên lại trong lần mở trang này
     else if (fps > 27 && fps < 33 && perf.daHa) { perf.khoa = true; doiBac(b + perf.daHa); }
-  } else if (fps > 57.5 && b < perf.tran) { if (++perf.fast >= 5) { perf.thu = 1; doiBac(b + 1); } }
+  } else if (!cham && tre < 0.02 && b < perf.tran) { if (++perf.fast >= (demo ? 3 : 5)) { perf.thu = 1; doiBac(b + 1); } }
   else perf.fast = 0;
 }
+// TỰ GHI TỐC ĐỘ của trận gần nhất: hiện ở màn hình kết quả và thẻ Tuỳ chọn, để người lớn biết máy chạy có mượt không mà không cần dụng cụ đo
+const TOC = { t: 0, n: 0, tre: 0, lau: 0 };
+function ghiToc(d) { if (d > 1) return; TOC.t += d; TOC.n++; if (d > 0.0215) TOC.tre += Math.round(d * 60) - 1; if (d > TOC.lau) TOC.lau = d; }
+function chuToc() {
+  const q = settings.toc; if (!q) return ''; const san = { f5: 'Sân 5', f7: 'Sân 7', f11: 'Sân 11' }[q.m] || ''; return `Tốc độ trận gần nhất: ${q.fps} hình/giây · trễ ${q.tre}% · lâu nhất ${q.lau} ms · bậc ${q.b} · ${san}, ${q.v}${q.g === 'dem' ? ' tối' : ''} · ${q.px}`;
+}
+function chotToc() {
+  if (TOC.t < 20) return; settings.toc = { fps: +(TOC.n / TOC.t).toFixed(0), tre: +(100 * TOC.tre / (TOC.n + TOC.tre)).toFixed(1), lau: Math.round(TOC.lau * 1000), b: bacDoHoa() + (settings.gfx === 'auto' ? '' : ' (tự chọn)'), m: F11 ? 'f11' : F7 ? 'f7' : 'f5', v: settings.venue, g: settings.gio, px: `${innerWidth}×${innerHeight}×${devicePixelRatio}` };
+  TOC.t = TOC.n = TOC.tre = TOC.lau = 0; saveSettings(); veToc();
+}
+function veToc() { const e = $('tocDo'); if (e) { e.textContent = chuToc(); e.classList.toggle('an', !settings.toc); } }
 
 /* ---------- TOÀN MÀN HÌNH ----------
    Máy tính và máy tính bảng (cả iPad – Safari iPadOS) cho một trang web chiếm trọn màn hình qua Fullscreen API
@@ -7918,8 +7935,8 @@ const BD = (() => {
     const svd = (want >> 1) === 4; luot++;
     for (let i = 0; i < KHAN_DUNG.length; i++, n++) { if (svd) { F[oC + n * CW * 4 + 276] = 9999; F[oC + n * CW * 4 + 277] = -60; continue; } const s = KHAN_DUNG[i]; if (((i + luot) & 1) && luot > 3 && !window.__xemDu) continue; s.vx = s.vz = 0; s.celebrate = crowdJump > 0; s.vf = s.k.root.rotation.y; s.phase0 = s.ph; putChar(n, s.k, true, mood(s, window.__xemDu ? dt : dt * 2, T)); }
     F[73] = n; F[74] = NETN; F[75] = TRAIL_N; F[76] = CONF_N; F[77] = LON(2, 1, 0);
-    let o = oN, act = luoi0 < 4 ? 1 : 0; for (const N of nets) { if (N.active) act = 1; if (act) for (let q = 0, i = 0; q < N.n; q++, i += 3, o += 4) { F[o] = N.X[i]; F[o + 1] = N.X[i + 1]; F[o + 2] = N.X[i + 2]; } else o += N.n * 4; } F[78] = act; luoi0++;
-    o = oT; for (const t of trail) { const v = t.life > 0; F[o] = t.m.position.x; F[o + 1] = t.m.position.y; F[o + 2] = t.m.position.z; F[o + 3] = v ? t.m.scale.x : 0; col(o + 4, t.m.material.color); F[o + 7] = Math.max(0, t.life); o += 8; }
+    let o = oN, act = luoi0 < 4 ? 1 : 0; for (const N of nets) { if (N.active) act = 1; if (act) for (let q = 0, i = 0; q < N.n; q++, i += 3, o += 4) { F[o] = N.X[i]; F[o + 1] = N.X[i + 1]; F[o + 2] = N.X[i + 2]; } else o += N.n * 4; } F[78] = act; luoi0++; F[82] = window.__tat | 0;
+    let vet = 0; o = oT; for (const t of trail) { const v = t.life > 0; if (v) vet = 1; F[o] = t.m.position.x; F[o + 1] = t.m.position.y; F[o + 2] = t.m.position.z; F[o + 3] = v ? t.m.scale.x : 0; col(o + 4, t.m.material.color); F[o + 7] = Math.max(0, t.life); o += 8; } F[79] = vet;
     o = oF; for (const q of confetti) { const m = q.m, v = q.life > 0 ? 1 : 0; compose(tmp, m.position, m.quaternion); for (let i = 0; i < 12; i++) F[o + i] = (i % 4 === 3 ? 1 : v) * tmp[i]; o += 12; }
     return U8;
   }
