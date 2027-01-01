@@ -1230,6 +1230,56 @@ function netStepIn(p0, p1, v, dt, pmax) {
   const f = clamp(-p0 / Math.max(1e-6, p1 - p0), 0, 1);     // phần bước trước lúc chạm lưới
   return netSoft(0, v, dt * (1 - f), pmax);
 }
+/* (v31) BÓNG VA VÀO NGƯỜI: mỗi người là 8 khối tròn dài bọc theo khung xương đang hiện (thân, đầu, 2 đùi, 2 cẳng chân, 2 bàn chân).
+   Bóng tự do chạm khối nào thì bật lại theo đúng hướng bề mặt khối đó, mất một phần tốc độ → không còn xuyên qua người.
+   Vì sao lấy khung xương đang hiện mà không lấy 1 hình trụ quanh chỗ đứng: lúc chạy, hai chân dang xa tới 0,4 m, lấy hình trụ thì
+   bóng vẫn xuyên qua cẳng chân mà người xem nhìn thấy.
+   Tính theo toạ độ khung xương của khung hình trước (trễ 1/60 giây, lệch tối đa khoảng 10 cm khi chạy nhanh) cộng quãng người đã đi. */
+const KHOI = [[1, 5, 0.105], [5, 6, 0.10], [15, 16, 0.062], [16, 17, 0.050], [17, 18, 0.045], [19, 20, 0.062], [20, 21, 0.050], [21, 22, 0.045]];   // [khớp đầu, khớp cuối, bán kính (m)]
+const VR = 0.115;                                   // bán kính quả bóng nhìn thấy (m); BALL_R lớn hơn để dễ điều khiển
+const _kA = new THREE.Vector3(), _kB = new THREE.Vector3(), _vp = { x: 0, y: 0, z: 0 };
+// điểm gần nhất trên đoạn A–B tới điểm (x, y, z) → ghi vào _vp, trả về khoảng cách
+function ganDoan(x, y, z) {
+  const ax = _kA.x, ay = _kA.y, az = _kA.z, bx = _kB.x - ax, by = _kB.y - ay, bz = _kB.z - az, L = bx * bx + by * by + bz * bz;
+  const t = L > 1e-9 ? clamp(((x - ax) * bx + (y - ay) * by + (z - az) * bz) / L, 0, 1) : 0;
+  _vp.x = ax + bx * t; _vp.y = ay + by * t; _vp.z = az + bz * t; return Math.hypot(x - _vp.x, y - _vp.y, z - _vp.z);
+}
+function chanNguoi(px, py, pz) {
+  const b = ball; if (b.inGoal || state !== 'play') return null;
+  const q = Math.hypot(b.x - px, b.y - py, b.z - pz), n = Math.max(1, Math.ceil(q / 0.06)), lech = VR - BALL_R;   // chia đường bóng thành các đoạn ≤ 6 cm để bóng nhanh không nhảy qua người
+  for (const p of allPlayers) {
+    if (p === b.lastKicker && gt - (b.kickAt || 0) < 0.35) continue;
+    if (Math.hypot(p.x - b.x, p.z - b.z) > 1.25 + q || !p.kid || p.offT > 0) continue;
+    const k = p.kid, R = k.root; R.updateMatrixWorld(true); const ox = p.x - R.position.x, oz = p.z - R.position.z;
+    if (Math.hypot(ox, oz) > 0.6) continue;                                   // vừa bị dời chỗ, khung xương chưa theo kịp
+    for (const [i, j, r] of KHOI) {
+      _kA.setFromMatrixPosition(k.bones[i].matrixWorld); _kB.setFromMatrixPosition(k.bones[j].matrixWorld); _kA.x += ox; _kA.z += oz; _kB.x += ox; _kB.z += oz;
+      for (let m = 1; m <= n; m++) {
+        const f = m / n, x = px + (b.x - px) * f, y = py + (b.y - py) * f + lech, z = pz + (b.z - pz) * f, d = ganDoan(x, y, z);
+        if (d >= r + VR || d < 1e-5) continue;
+        let nx = (x - _vp.x) / d, ny = (y - _vp.y) / d, nz = (z - _vp.z) / d;
+        const vx = b.vx - p.vx, vz = b.vz - p.vz, vn = vx * nx + b.vy * ny + vz * nz;
+        if (vn >= 0) {                                                        // bóng đang rời ra (vừa bị giành từ chân nhau): chỉ đẩy ra khỏi chân, giữ nguyên vận tốc
+          if (m === n && d < r + VR - 0.03) { const h = Math.hypot(nx, nz) || 1, g = Math.min(0.16, r + VR - d); b.x += nx / h * g; b.z += nz / h * g; }
+          continue;
+        }
+        const e = 1.38;                                                       // nảy lại 38 % theo phương vuông góc bề mặt (da, vải, cơ mềm)
+        b.vx = (b.vx - e * vn * nx) * 0.9; b.vy = (b.vy - e * vn * ny) * 0.9; b.vz = (b.vz - e * vn * nz) * 0.9;
+        const g = r + VR + 0.004; b.x = _vp.x + nx * g; b.z = _vp.z + nz * g; b.y = Math.max(BALL_R, _vp.y + ny * g - lech);
+        return { p, manh: -vn };
+      }
+    }
+  }
+  return null;
+}
+// Bóng đập vào người = người đó chạm bóng (tính ai chạm cuối khi bóng ra ngoài, huỷ đường chuyền đang đi)
+function vaNguoi(h) {
+  const b = ball, p = h.p; STAT.va = (STAT.va || 0) + 1; STAT.lastEv = 'va';
+  if (!(b.goc && b.vaId === b.kickId)) b.goc = { k: b.lastKicker, at: b.kickAt || gt };        // người sút ban đầu: bóng đập người rồi vào lưới vẫn là bàn của bạn ấy
+  b.kickId++; b.vaId = b.kickId; b.kickTeam = p.team; b.lastKicker = p; b.kickAt = gt - 0.2; b.handBan = -1; b.passTarget = null; b.aim = null; b.lob = false; b.power = false; b.dip = false; b.curl = 0; b.safeUntil = 0;
+  b.wx = b.vz / BALL_R * 0.5; b.wy = 0; b.wz = -b.vx / BALL_R * 0.5; b.blocked.add(p); p.noTouchUntil = Math.max(p.noTouchUntil || 0, gt + 0.15);
+  if (!demo) Sound.touch(clamp(h.manh / 14, 0.25, 0.9));
+}
 function updateBall(dt) {
   const b = ball;
   if (state === 'setpiece') { b.vx = b.vy = b.vz = 0; return; }
@@ -1313,6 +1363,7 @@ function updateBall(dt) {
   const px = b.x, pz0 = b.z, py0 = b.y;
   const hit = ballStep(b, dt);
   if (hit > 5 && !demo) Sound.touch(0.25);
+  const va = Math.hypot(b.vx, b.vz) > 2.5 ? chanNguoi(px, py0, pz0) : null; if (va) vaNguoi(va);
   const s = b.x >= 0 ? 1 : -1, ax = s * b.x;
   // Vừa lăn qua vạch cầu môn ở bước này?
   if (Math.abs(px) <= HL && ax > HL && b.inGoal !== s) {
@@ -1505,8 +1556,7 @@ function checkPossession() {
         // Cú sút về phía khung thành: thủ môn được thử cản phá 1 lần cho mỗi cú sút
         if (p.lastSave === b.kickId) continue;
         if (!gkHands(p)) {                                   // ngoài vòng cấm: không dùng tay, chỉ chặn bằng người
-          if (d < 0.45 && b.y < 1.2 && !b.blocked.has(p)) { b.blocked.add(p); p.lastSave = b.kickId; deflect(p); }
-          continue;
+          continue;                                          // (v31) bóng chạm người thì tự bật ra, xem chanNguoi
         }
         if (Math.abs(b.z) > GOAL_HW + 0.35) continue;      // bóng đi chệch khung thành: để bóng ra ngoài (phát bóng lên)
         const pen = penDive && penDive.gk === p;
@@ -1560,8 +1610,7 @@ function checkPossession() {
     if (d > (isTarget || arm ? 1.2 : mine ? 0.95 : 0.7)) continue;
     if (!arm && sp >= (mine ? 15 : 12.5) && !(isTarget && sp < 22)) {
       // Bóng quá nhanh: không khống chế được, chỉ có thể chạm người bật ra
-      if (d < 0.5 && b.kickTeam !== p.team && !b.blocked.has(p)) { b.blocked.add(p); if (Math.random() < 0.3) deflect(p); }
-      continue;
+      continue;                                              // (v31) bóng chạm người thì tự bật ra, xem chanNguoi
     }
     if (d < bd) { best = p; bd = d; }
   }
@@ -1941,8 +1990,17 @@ function gkPreJump(p) {
   if (yp > 1.25 && yp < 1.95) p.save = { kind: 'high', start: gt + Math.max(0, tc - 0.25), dur: 0.5, h: clamp(yp - 1.3, 0.1, 0.4) };
 }
 const GK_CLOSE = F7 ? 11 : 9;          // đối thủ có bóng trong tầm này thì thủ môn băng ra khép góc
+// (v31) THỦ MÔN GIỮ CHỖ: lệch chỗ đứng trên 0,35 m mới bước, đã bước thì đi tới nơi (còn 0,06 m) mới dừng, tăng giảm tốc êm.
+// Vì sao: chỗ đứng trôi theo bóng từng khung hình; bản cũ hễ lệch quá 0,15 m là lao đi rồi khựng lại với gia tốc 40 m/s² nên
+// dáng đứng chờ và dáng bước ngang đổi qua lại 4–5 lần mỗi giây → nhìn như rung
+function gkStep(p, tx, tz, speed) {
+  const d = Math.hypot(tx - p.x, tz - p.z); p.gkEm = true;
+  if (d > 0.35) p.gkGo = true; else if (d < 0.06) p.gkGo = false;
+  if (!p.gkGo) { p.dvx = p.dvz = 0; return; }
+  const v = Math.min(speed, Math.max(0.5, d * 2.6)) / d; p.dvx = (tx - p.x) * v; p.dvz = (tz - p.z) * v;
+}
 function aiKeeper(p, dt) {
-  const t = p.t, L = t.ai, inward = t.dir, gx = -inward * HL, b = ball;
+  const t = p.t, L = t.ai, inward = t.dir, gx = -inward * HL, b = ball; p.gkEm = false;      // gkEm: đang bước giữ chỗ (gia tốc nhỏ)
   if (p.dive > 0) { p.dive -= dt; if (p.dive <= 0) p.down = 0.55; }       // bay người xong: nằm sân 0,55 s rồi đứng dậy
   if (p.down > 0) { p.down -= dt; p.dvx = p.dvz = 0; if (b.owner === p) p.hold += dt; return; }   // nằm sân sau pha bay người
   if (p.dive > 0 && p.dive < 0.15) { p.dvx = p.dvz = 0; return; }                                 // vừa tiếp đất
@@ -1994,11 +2052,11 @@ function aiKeeper(p, dt) {
   // Bóng đồng đội chuyền về: chạy ra đón bằng chân (luật chuyền về: không được bắt bằng tay – xem gkHands)
   if (!b.owner && b.passTarget === p && b.kickTeam === t.idx && !b.lob) { moveToReceive(p, L.gkSpeed * 1.1); return; }
   gkPreJump(p);
-  let tx = gx + inward * 0.8, tz = clamp(b.z * 0.45, -GOAL_HW + 0.4, GOAL_HW - 0.4), speed = L.gkSpeed;
+  let tx = gx + inward * 0.8, tz = clamp(b.z * 0.45, -GOAL_HW + 0.4, GOAL_HW - 0.4), speed = L.gkSpeed, gap = false;     // gap: đang phải phản ứng nhanh
   const sp = Math.hypot(b.vx, b.vz), towards = -b.vx * inward, distBall = Math.hypot(b.x - gx, b.z);
   const claim = !b.owner && b.lob && b.aim && b.kickTeam !== t.idx ? gkClaimPoint(p, t) : null;
   if (claim) {
-    tx = claim.x; tz = claim.z; speed = L.gkSpeed * 1.4;        // bóng bổng rơi trước khung thành mà chạy tới kịp: lao ra bắt
+    tx = claim.x; tz = claim.z; speed = L.gkSpeed * 1.4; gap = true;        // bóng bổng rơi trước khung thành mà chạy tới kịp: lao ra bắt
   } else if (!b.owner && towards > 4 && b.kickTeam !== t.idx && b.cross !== b.kickId) {   // (quả tạt không phải cú sút: không bay người)
     // PHẢN XẠ: bóng vừa rời chân người sút, thủ môn cần một khoảng thời gian (Dễ 0,30 s – Vừa 0,22 s – Khó 0,16 s)
     // mới lao người theo bóng → sút căng từ gần vào góc thì bóng tới trước khi thủ môn kịp phản ứng
@@ -2008,7 +2066,7 @@ function aiKeeper(p, dt) {
     if (tt > 0 && tt < 1.6) {
       const zp = b.z + b.vz * tt;
       if (Math.abs(zp) < GOAL_HW + 1.2) {
-        tz = clamp(zp, -GOAL_HW - 0.2, GOAL_HW + 0.2); speed = L.gkSpeed * 1.7;
+        tz = clamp(zp, -GOAL_HW - 0.2, GOAL_HW + 0.2); speed = L.gkSpeed * 1.7; gap = true;
         if (Math.abs(tz - p.z) > 0.8 && p.dive <= 0) {
           // độ cao bóng lúc qua vạch (bỏ qua nảy): dưới 0,45 m thì đổ người cản sát đất, cao hơn thì bay người
           const yl = b.y + b.vy * tt - 4.9 * tt * tt;
@@ -2017,13 +2075,13 @@ function aiKeeper(p, dt) {
       }
     }
   } else if (!b.owner && sp < 7 && ((Math.abs(b.x - gx) < (F7 ? 8 : 6) && Math.abs(b.z) < (F7 ? 7 : 6)) || Math.hypot(b.x - p.x, b.z - p.z) < 3.5)) {
-    tx = b.x; tz = b.z; speed = L.gkSpeed * 1.2;           // ra nhặt bóng lỏng trong vòng cấm, hoặc bóng lăn ngay cạnh mình
+    tx = b.x; tz = b.z; speed = L.gkSpeed * 1.2; gap = true;           // ra nhặt bóng lỏng trong vòng cấm, hoặc bóng lăn ngay cạnh mình
   } else if (b.owner && b.owner.team !== t.idx && distBall < GK_CLOSE) {
     tx = gx + inward * (0.8 + (GK_CLOSE - distBall) / GK_CLOSE * 2.2);   // băng ra khép góc sút
     tz = clamp(b.z * 0.6, -GOAL_HW, GOAL_HW);
-    if (distBall < 4.5) { tx = b.x; tz = b.z; speed = L.gkSpeed * 1.3; }   // đối thủ vào sát khung thành: lao ra cướp bóng
+    if (distBall < 4.5) { tx = b.x; tz = b.z; speed = L.gkSpeed * 1.3; gap = true; }   // đối thủ vào sát khung thành: lao ra cướp bóng
   }
-  moveTo(p, tx, tz, speed);
+  if (gap) moveTo(p, tx, tz, speed); else gkStep(p, tx, tz, speed);
 }
 
 function updateTeamAI(t, dt) {
@@ -2075,7 +2133,7 @@ function updateTeamAI(t, dt) {
 
 /* ---------- Di chuyển, xoay người, tách người chồng lên nhau ---------- */
 function movePlayers(dt) {
-  // Chờ đá phạt / phạt đền: đối thủ phải đứng cách bóng ≥ 4,6 m (luật futsal 5 m) – áp dụng cả cho cầu thủ con điều khiển
+  // Chờ đá phạt / phạt đền: đối thủ phải đứng cách bóng ≥ 5 m (sân 5) hoặc 6 m (sân 7) theo luật – áp dụng cả cho cầu thủ con điều khiển
   const hb = spHold() ? ball.owner : null;
   const kp = spKeep();                                     // (v19d) chờ đá biên / phạt góc: đối phương đứng ngoài vòng tròn
   for (const p of allPlayers) {
@@ -2083,7 +2141,7 @@ function movePlayers(dt) {
     if (kp && p.team !== kp.o.team) keepOutDv(p, kp);
     // Gia tốc có giới hạn → cầu thủ có quán tính, không đổi hướng tức thời
     // Cầu thủ con: gia tốc theo mức độ (Dễ 48 m/s² – đổi hướng gần như tức thì; Khó 20 m/s² – có đà như thật)
-    const acc = (!demo && p === controlled ? feel().acc : p.isGK ? 40 : 15) * dt;
+    const acc = (!demo && p === controlled ? feel().acc : p.isGK ? (p.gkEm ? 13 : 40) : 15) * dt;
     let ax = p.dvx - p.vx, az = p.dvz - p.vz;
     const a = Math.hypot(ax, az);
     if (a > acc) { ax *= acc / a; az *= acc / a; }
@@ -2095,11 +2153,11 @@ function movePlayers(dt) {
     if (hb && p !== hb && !p.isGK) {
       if (p.team !== hb.team) {
         const dx = p.x - ball.x, dz = p.z - ball.z, d = Math.hypot(dx, dz);
-        const md = WALL_D - 0.4;
+        const md = WALL_D;
         if (d < md && d > 1e-3) { p.x = ball.x + dx / d * md; p.z = ball.z + dz / d * md; }
       }
       // Phạt đền: mọi người (trừ người đá và 2 thủ môn) đứng sau chấm phạt đền (sân 7: ngoài cung 6 m)
-      if (hb.setType === 'pen') { const lim = ball.x * hb.t.dir - (F7 ? 6 : 4.6); if (p.x * hb.t.dir > lim) p.x = lim * hb.t.dir; }
+      if (hb.setType === 'pen') { const lim = ball.x * hb.t.dir - (F7 ? 6 : 5); if (p.x * hb.t.dir > lim) p.x = lim * hb.t.dir; }
     }
     if (kp && p.team !== kp.o.team) {                       // (v19d) vẫn lọt vào trong vòng tròn thì đẩy ra mép
       const dx = p.x - ball.x, dz = p.z - ball.z, d = Math.hypot(dx, dz);
@@ -2117,6 +2175,9 @@ function movePlayers(dt) {
     let tx = 0, tz = 0;
     if (state === 'intro') {     // đoạn mở đầu: đang đi/chạy thì nhìn theo hướng đi, đứng yên thì theo hướng định sẵn
       if (sp >= 0.6) { tx = p.vx; tz = p.vz; } else if (p.introFace != null) { tx = Math.sin(p.introFace); tz = Math.cos(p.introFace); }
+    } else if (state === 'goal' && p.celebrate && sp < 1.5) {            // (v31) ăn mừng: người ghi bàn quay mặt về máy quay, các bạn quay về phía người ghi bàn
+      const g = goals[goals.length - 1], sc = g && g.scorer;
+      if (sc && p !== sc && Math.hypot(sc.x - p.x, sc.z - p.z) > 0.5) { tx = sc.x - p.x; tz = sc.z - p.z; } else { tx = (mungOn ? mungX : p.x) - p.x; tz = FZ - p.z; }
     } else if (p.isGK && ball.owner === p && !gkCtl) { tx = p.t.dir; tz = 0; }
     else if ((p.isGK && !gkCtl) || (sp < 0.6 && ball.owner !== p)) { tx = ball.x - p.x; tz = ball.z - p.z; }
     else if (sp >= 0.6) { tx = p.vx; tz = p.vz; }
@@ -3288,7 +3349,8 @@ function onGoal(side) {
   STAT.goals++;
   const scorer = teams[0].dir === side ? teams[0] : teams[1];
   scorer.score++;
-  const k = ball.lastKicker, own = !(k && k.team === scorer.idx);
+  let k = ball.lastKicker; if (ball.vaId === ball.kickId && ball.goc && ball.goc.k && ball.goc.k.team === scorer.idx && gt - ball.goc.at < 3) k = ball.goc.k;   // sút trúng người đổi hướng vào lưới
+  const own = !(k && k.team === scorer.idx);
   const label = own ? `phản lưới nhà${k ? ` (${k.name})` : ''}` : `${k.name} (số ${k.num})`;
   goals.push({ team: scorer.idx, label, scorer: own ? null : k, at: elapsed });
   state = 'goal'; stateT = 3.2; concedeTeam = 1 - scorer.idx;
@@ -3653,8 +3715,8 @@ function updateSetPiece(dt) {
       else if (i === 2 || i === 3) { fx = s.x + dir * 1.2; fz = clamp(s.z + (i === 2 ? -1 : 1) * 3.6, -HW + 1, HW - 1); }   // cạnh bóng: nhận chuyền ngắn
     }
     // Đối thủ đứng cách bóng tối thiểu theo luật (spKeepDist): đá phạt, phạt đền, đá biên, phạt góc – sân 5: 5 m, sân 7: 6 m
-    // (đá biên / phạt góc cộng thêm 0,2 m để lúc chờ đá không bị đẩy qua lại ở mép vòng tròn)
-    const minD = spKeepDist(s.type) + (s.type === 'in' || s.type === 'corner' ? 0.2 : 0);
+    // (cộng thêm 0,2 m để lúc chờ đá không bị đẩy qua lại ở mép vòng tròn)
+    const minD = spKeepDist(s.type) + (s.type === 'gk' ? 0 : 0.2);
     const dx = fx - s.x, dz = fz - s.z, d = Math.hypot(dx, dz);
     if (p.team !== s.team && !p.inWall && d < minD) { const k = minD / (d || 1); fx = clamp(s.x + (d ? dx : -p.t.dir) * k, -HL, HL); fz = clamp(s.z + dz * k, -HW, HW); }
     moveTo(p, fx, fz, spd); p.spX = fx; p.spZ = fz;
@@ -3738,10 +3800,12 @@ function celebrateMove() {
   for (const p of allPlayers) { p.dvx = 0; p.dvz = 0; }
   const g = goals[goals.length - 1], sc = g && g.scorer;
   if (!sc) return;
-  moveTo(sc, clamp(sc.x, -HL + 3, HL - 3), HW - 0.3, 5.5);
-  sc.t.players.forEach((q, i) => {
+  moveTo(sc, clamp(sc.x, -HL + 4, HL - 4), HW - 2.6, 5.5);          // dừng cách biên 2,6 m: vừa khung máy quay đặt ở biên
+  // các bạn đứng hai bên và phía sau người ghi bàn (nhìn từ máy quay ở biên gần) để không che mất bạn ấy
+  const CHO = [[-1.0, -0.1], [1.0, -0.1], [-0.55, -1.0], [0.6, -1.05], [-1.75, -0.7], [1.8, -0.7]]; let k = 0;
+  sc.t.players.forEach((q) => {
     if (q === sc || q.isGK) return;
-    const a = i * 1.7; moveTo(q, sc.x + Math.cos(a) * 1.2, sc.z + Math.sin(a) * 1.2 - 0.3, 5.2);
+    const c = CHO[k++ % CHO.length]; moveTo(q, sc.x + c[0], sc.z + c[1], 5.2);
   });
 }
 
@@ -4074,6 +4138,75 @@ function renderReplay(d, time) {
   _rl.set(bx, Math.max(0.6, by * 0.8), bz); camera.lookAt(_rl);
 }
 
+/* ---------- NỐI MƯỢT ĐỘNG TÁC (v31) ----------
+   Cách các trò chơi bóng đá lớn đang dùng (inertialization): mỗi khung hình tính dáng mục tiêu như cũ; nếu dáng mục tiêu nhảy đột ngột
+   so với đà chuyển động của khung trước (đổi động tác, đổi trạng thái) thì không cho hình nhảy theo, mà ghi lại độ lệch giữa dáng đang
+   hiện và dáng mục tiêu rồi cho độ lệch tắt dần như lò xo tới hạn (nửa đời NM_H giây). Vì sao không làm trễ cả dáng: làm trễ thì cú đá
+   nhanh bị mềm đi; cách này chỉ xử lý đúng chỗ nối, phần còn lại giữ nguyên động tác quay từ người thật.
+   Lưu cho từng người: t – dáng mục tiêu khung trước, o – dáng đã hiện khung trước, w – tốc độ góc đã hiện, x, v – độ lệch và tốc độ lệch. */
+const NM_H = 0.060, NM_J = MB + 1;                 // 22 khớp + 1 ô cho hướng cả người
+// ngưỡng nhảy (rad) trong 1/60 giây: thân, đầu nhỏ; tay chân lớn hơn vì cú đá thật có gia tốc góc cao
+const NM_NG = Float32Array.from({ length: NM_J }, (_, j) => (j <= 5 ? 0.13 : j === 6 || j === 10 ? 0.16 : j === MB ? 0.20 : 0.30));
+const _nq = new Float32Array(4), _nr = new Float32Array(3), _nd = new Float32Array(NM_J * 3);
+// véc-tơ xoay từ quaternion a⁻¹ tới b: log(b · a⁻¹)
+function qLech(b, bi, a, ai, out, oi) {
+  const ax = -a[ai], ay = -a[ai + 1], az = -a[ai + 2], aw = a[ai + 3], bx = b[bi], by = b[bi + 1], bz = b[bi + 2], bw = b[bi + 3];
+  let x = bw * ax + bx * aw + by * az - bz * ay, y = bw * ay - bx * az + by * aw + bz * ax, z = bw * az + bx * ay - by * ax + bz * aw, w = bw * aw - bx * ax - by * ay - bz * az;
+  if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
+  const s = Math.hypot(x, y, z), k = s < 1e-7 ? 2 : 2 * Math.atan2(s, w) / s; out[oi] = x * k; out[oi + 1] = y * k; out[oi + 2] = z * k;
+}
+// quaternion = exp(r) · q
+function qXoay(r, ri, q, qi, out, oi) {
+  const a = Math.hypot(r[ri], r[ri + 1], r[ri + 2]), h = a * 0.5, k = a < 1e-7 ? 0.5 : Math.sin(h) / a, x = r[ri] * k, y = r[ri + 1] * k, z = r[ri + 2] * k, w = Math.cos(h);
+  const qx = q[qi], qy = q[qi + 1], qz = q[qi + 2], qw = q[qi + 3];
+  out[oi] = w * qx + x * qw + y * qz - z * qy; out[oi + 1] = w * qy - x * qz + y * qw + z * qx; out[oi + 2] = w * qz + x * qy - y * qx + z * qw; out[oi + 3] = w * qw - x * qx - y * qy - z * qz;
+}
+function noiMuot(p, k, dt, moi) {
+  let S = p.nm; if (!S) S = p.nm = { t: new Float32Array(NM_J * 4), o: new Float32Array(NM_J * 4), w: new Float32Array(NM_J * 3), x: new Float32Array(NM_J * 3), v: new Float32Array(NM_J * 3), c: new Float32Array(NM_J * 4), d: new Float32Array(NM_J * 3), on: false, cho: false };
+  const c = S.c, b = k.bones, yaw = k.root.rotation.y;
+  for (let j = 0; j < MB; j++) { const q = b[j + 1].quaternion, o = j * 4; c[o] = q.x; c[o + 1] = q.y; c[o + 2] = q.z; c[o + 3] = q.w; }
+  { const o = MB * 4; c[o] = 0; c[o + 1] = Math.sin(yaw / 2); c[o + 2] = 0; c[o + 3] = Math.cos(yaw / 2); }
+  if (!S.on || moi || !(dt > 0) || dt > 0.1) {                                 // mới vào cảnh, vừa bị dời chỗ: lấy thẳng dáng mục tiêu
+    if (!S.on || moi || dt > 0.1) { S.t.set(c); S.o.set(c); S.w.fill(0); S.x.fill(0); S.v.fill(0); S.d.fill(0); S.on = true; S.cho = false; return; }
+    // (đang dừng hình: giữ nguyên độ lệch)
+    for (let j = 0; j < NM_J; j++) qXoay(S.x, j * 3, c, j * 4, S.o, j * 4);
+  } else {
+    let nhay = false;
+    for (let j = 0; j < NM_J; j++) { const o = j * 3; qLech(c, j * 4, S.t, j * 4, _nd, o); if (!nhay && Math.hypot(_nd[o] - S.d[o] * dt, _nd[o + 1] - S.d[o + 1] * dt, _nd[o + 2] - S.d[o + 2] * dt) > NM_NG[j] * Math.max(0.5, dt * 60)) nhay = true; }
+    const y = 2 * Math.LN2 / NM_H, e = Math.exp(-y * dt);
+    for (let j = 0; j < NM_J; j++) {
+      const o = j * 3, q = j * 4;
+      if (nhay) {                                                             // chỗ nối: dáng hiện đi tiếp theo đà cũ, độ lệch tính lại từ đó
+        _nr[0] = S.w[o] * dt * 0.8; _nr[1] = S.w[o + 1] * dt * 0.8; _nr[2] = S.w[o + 2] * dt * 0.8; qXoay(_nr, 0, S.o, q, _nq, 0);
+        qLech(_nq, 0, c, q, S.x, o); S.d[o] = S.d[o + 1] = S.d[o + 2] = 0;
+      } else for (let i = 0; i < 3; i++) {
+        S.d[o + i] = _nd[o + i] / dt;
+        if (S.cho) S.v[o + i] = clamp(S.w[o + i] - S.d[o + i], -14, 14);        // khung ngay sau chỗ nối: biết tốc độ của động tác mới → tính tốc độ lệch
+        const x = S.x[o + i], v = S.v[o + i], g = v + x * y; S.x[o + i] = e * (x + g * dt); S.v[o + i] = e * (v - g * y * dt);
+      }
+      qXoay(S.x, o, c, q, _nq, 0); qLech(_nq, 0, S.o, q, _nr, 0); for (let i = 0; i < 3; i++) S.w[o + i] = clamp(_nr[i] / dt, -25, 25);
+      S.o[q] = _nq[0]; S.o[q + 1] = _nq[1]; S.o[q + 2] = _nq[2]; S.o[q + 3] = _nq[3];
+    }
+    S.cho = nhay; if (nhay) STAT.noi = (STAT.noi || 0) + 1;
+  }
+  S.t.set(c);
+  // độ cao hông và độ cao cả người (bật nhảy, ngã): cùng cách, 1 chiều mỗi trục
+  const hp = b[1].position, ry = k.root.position.y, M = S.m || (S.m = { t: [hp.x, hp.y, hp.z, ry], x: [0, 0, 0, 0], v: [0, 0, 0, 0], d: [0, 0, 0, 0], o: [hp.x, hp.y, hp.z, ry], w: [0, 0, 0, 0] }), T = [hp.x, hp.y, hp.z, ry];
+  if (moi || dt > 0.1) { M.t = T; M.o = T.slice(); M.x.fill(0); M.v.fill(0); M.d.fill(0); M.w.fill(0); }
+  else if (dt > 0) {
+    const y = 2 * Math.LN2 / NM_H, e = Math.exp(-y * dt);
+    for (let i = 0; i < 4; i++) {
+      const d = (T[i] - M.t[i]) / dt;
+      if (Math.abs(d - M.d[i]) * dt > 0.03) { const q = M.o[i] + M.w[i] * dt * 0.8; M.x[i] = q - T[i]; M.v[i] = clamp(M.w[i], -3, 3); M.d[i] = 0; }
+      else { M.d[i] = d; const g = M.v[i] + M.x[i] * y; M.x[i] = e * (M.x[i] + g * dt); M.v[i] = e * (M.v[i] - g * y * dt); }
+      const q = T[i] + M.x[i]; M.w[i] = clamp((q - M.o[i]) / dt, -5, 5); M.o[i] = q; M.t[i] = T[i];
+    }
+    hp.set(M.o[0], M.o[1], M.o[2]); k.root.position.y = Math.max(0, M.o[3]);
+  }
+  for (let j = 0; j < MB; j++) { const o = j * 4; b[j + 1].quaternion.set(S.o[o], S.o[o + 1], S.o[o + 2], S.o[o + 3]); }
+  { const o = MB * 4; k.root.rotation.y = 2 * Math.atan2(S.o[o + 1], S.o[o + 3]); }
+}
+
 /* ---------- Cập nhật hình ảnh mỗi khung hình ---------- */
 const rollQ = new THREE.Quaternion(), rollAxis = new THREE.Vector3();
 function updateKid(p, dt, time) {
@@ -4082,7 +4215,8 @@ function updateKid(p, dt, time) {
   // 180° trong 0,22 s). Hướng mặt dùng cho luật chơi (giữ bóng, hướng sút) giữ nguyên. Các lúc cần đúng hướng ngay
   // (bay người, nằm sân, quay 360, chờ đá phạt xoay mũi tên, đang diễn động tác sút / chuyền, bị dịch chỗ tức thì) thì
   // hình theo ngay hướng mặt
-  const jump = p.vfX == null || Math.hypot(p.x - p.vfX, p.z - p.vfZ) > 1.0 || p.vfS !== state;
+  const doiCho = p.vfX == null || Math.hypot(p.x - p.vfX, p.z - p.vfZ) > 1.0;          // vừa bị dời chỗ tức thì
+  const jump = doiCho || p.vfS !== state;
   p.vfX = p.x; p.vfZ = p.z; p.vfS = state;
   const snap = jump || p.dive > 0 || p.down > 0 || (p.trickFace != null && p.trick) || (ball.owner === p && p.setUntil > gt)
     || (p.mxA && p.aw > 0.3) || p.fallen > 0;
@@ -4100,6 +4234,7 @@ function updateKid(p, dt, time) {
     const on = p.dive > 0 || p.down > 0 || p.fallen > 0 || p.lunge > 0 || p.celebrate || state === 'intro' ? 0 : 1;
     p.leanP = clamp(aF / 9.8 * 0.5, -0.19, 0.16) * on; p.leanR = clamp(-aS / 9.8 * 0.45, -0.26, 0.26) * on;
   }
+  p.spT = jump || p.spT == null ? sp : p.spT + (sp - p.spT) * Math.min(1, dt * 11);          // (v31) tốc độ đã lọc ~0,1 s, dùng để chia trọng số đứng – đi – chạy
   p.phase += dt * (4 + sp * 2.4) * L.cad;         // mỗi bạn có nhịp chạy riêng
   const s = Math.sin(p.phase), A = L.amp;
   let lL = s * 0.95 * amt, lR = -s * 0.95 * amt, aL = -s * 0.75 * amt * A, aR = s * 0.75 * amt * A, armZ = 0;
@@ -4247,17 +4382,20 @@ function updateKid(p, dt, time) {
       let wsd = 0, vLat = 0;
       if (gkOn && sp > 0.25 && sp < 3.2) {
         vLat = p.vx * Math.cos(p.face) - p.vz * Math.sin(p.face);          // vận tốc theo trục ngang của thủ môn (+ = sang trái)
-        wsd = clamp((Math.abs(vLat) / sp - 0.55) / 0.25, 0, 1) * band(sp, 0.25, 0.6, 2.6, 3.2);
+        wsd = clamp((Math.abs(vLat) / sp - 0.55) / 0.25, 0, 1) * band(p.spT, 0.25, 0.6, 2.6, 3.2);
         p.sideG = ((p.sideG || 0) + sp / (k.root.scale.y * k.legK) * dt) % 1;           // 1 nhịp bước ngang của clip ≈ 1 đơn vị mô hình
       }
+      // (v31) bước ngang: trọng số từng bên tăng giảm dần trong ~0,12 s, không bật tắt tức thời
+      const kw = jump ? 1 : Math.min(1, dt * 9), wsL = gkOn && vLat > 0 ? wsd : 0, wsR = gkOn && vLat < 0 ? wsd : 0;
+      p.wsL = (p.wsL || 0) + (wsL - (p.wsL || 0)) * kw; p.wsR = (p.wsR || 0) + (wsR - (p.wsR || 0)) * kw; if (p.wsL < 0.004) p.wsL = 0; if (p.wsR < 0.004) p.wsR = 0; wsd = Math.min(1, p.wsL + p.wsR);
       const lws = lwm * (1 - wsd);
       // (v20) dải tốc độ (m/s): đứng < 0,3–0,9 · đi 0,9–1,2 · chạy chậm 1,7–2,0 · chạy 3,0–3,8 · chạy nhanh > 4,6 (hoà dần
       // giữa 2 dải kề nhau); thiếu clip chạy chậm thì giữ dải cũ
-      const wi = band(sp, 0, 0, 0.3, 0.9) * lws;
-      const wk = (MXF ? band(sp, 0.3, 0.9, 1.2, 1.7) : band(sp, 0.3, 0.9, 1.4, 2.2)) * lws;
-      const wm = MXF ? band(sp, 1.2, 1.7, 2.0, 3.0) * lws : 0;
-      const wj = (MXF ? band(sp, 2.0, 3.0, 3.8, 4.6) : band(sp, 1.4, 2.2, 3.4, 4.3)) * lws;
-      const ws = (MXF ? band(sp, 3.8, 4.6, 99, 99) : band(sp, 3.4, 4.3, 99, 99)) * lws;
+      const wi = band(p.spT, 0, 0, 0.3, 0.9) * lws;
+      const wk = (MXF ? band(p.spT, 0.3, 0.9, 1.2, 1.7) : band(sp, 0.3, 0.9, 1.4, 2.2)) * lws;
+      const wm = MXF ? band(p.spT, 1.2, 1.7, 2.0, 3.0) * lws : 0;
+      const wj = (MXF ? band(p.spT, 2.0, 3.0, 3.8, 4.6) : band(sp, 1.4, 2.2, 3.4, 4.3)) * lws;
+      const ws = (MXF ? band(p.spT, 3.8, 4.6, 99, 99) : band(sp, 3.4, 4.3, 99, 99)) * lws;
       const g = wk + wm + wj + ws;
       // (v20) CHẠY 8 HƯỚNG: hướng chạy lệch hướng người ≥ 20–40° (chạy lùi, chạy ngang, chạy chéo), tốc độ 1,0–4,3 m/s
       // (không áp khi chạy nhanh – lúc đó luôn chạy thẳng) → dùng clip chạy theo đúng hướng thay vì vòng chạy tới
@@ -4282,7 +4420,7 @@ function updateKid(p, dt, time) {
       if (gkOn) poseAdd(P, 'MX_GkIdle', (now / MOCAP.MX_GkIdle.dur + (p.phase0 || 0)) % 1, wi);
       else if (offIdle) poseAdd(P, 'MX_OffIdle', (now / MOCAP.MX_OffIdle.dur + (p.phase0 || 0)) % 1, wi);
       else poseAdd(P, state === 'intro' && p.luFold ? 'Idle_FoldArms_Loop' : 'Idle_Loop', (now / 2.5 + (p.phase0 || 0)) % 1, wi);
-      if (wsd > 0) poseAdd(P, vLat > 0 ? 'MX_GkSide' : 'MX_GkSideM', p.sideG, lwm * wsd);
+      if (p.wsL > 0) poseAdd(P, 'MX_GkSide', p.sideG, lwm * p.wsL); if (p.wsR > 0) poseAdd(P, 'MX_GkSideM', p.sideG, lwm * p.wsR);
       const wF = 1 - wD, gp = p.gait || 0;
       poseAdd(P, 'Walk_Loop', gp, wk * wF); poseAdd(P, 'Jog_Fwd_Loop', gp, wj * wF); poseAdd(P, 'Sprint_Loop', gp, ws * wF);
       if (wm > 0) poseAdd(P, 'MX_JogF', (gp + MX_DIR_PH.MX_JogF) % 1, wm * wF);
@@ -4331,6 +4469,7 @@ function updateKid(p, dt, time) {
   k.body.position.y = bob * (1 - w);
   k.root.position.set(p.x, Math.max(p.jumpY, p.diveY || 0), p.z);
   k.root.rotation.y = p.vf ?? p.face;                      // (v20) hướng người trên hình
+  noiMuot(p, k, dt, doiCho);                               // (v31) chỗ nối giữa 2 động tác không giật
   p.shadow.position.set(p.x, 0.03, p.z);
   // ĐẦU NHÌN THEO BÓNG: cổ xoay tối đa ~50°, bóng thấp và gần thì cúi xuống nhìn (lúc bay người, nằm sân,
   // ăn mừng thì đầu về thẳng). Làm mượt để không giật khi bóng đổi hướng
@@ -4484,7 +4623,7 @@ function updateVisuals(dt, time) {
   if (crossRing.visible) { crossRing.position.set(cc.spot.x, 0.05, cc.spot.z); const k = 0.85 + 0.15 * Math.sin(time * 6); crossRing.scale.set(k, k, 1); }
   // Vòng + mũi tên chỉ cầu thủ đang điều khiển
   const show = !demo && controlled && state !== 'end';
-  ring.visible = arrow.visible = !!show;
+  ring.visible = arrow.visible = !!show && !mungOn;          // (v31) đang quay cảnh ăn mừng thì ẩn vòng tròn, mũi tên
   if (show) {
     ring.position.set(controlled.x, 0.04, controlled.z);
     // Vòng dưới chân chuyển ĐỎ khi có đối thủ chặn trước mặt lúc con giữ bóng (nguy cơ bị cướp)
@@ -4576,6 +4715,24 @@ function kcUpdate(dt) {
   kcW += (want - kcW) * (1 - Math.exp(-dt * (want ? 3.5 : 2.2)));
   if (!kc && kcW < 0.002) kcW = 0;
 }
+/* ---------- MÁY QUAY ĂN MỪNG (v31) ----------
+   Vừa ghi bàn: giữ góc rộng chừng 0,9 giây (giờ thật 2 giây vì hình đang chạy chậm) để thấy bóng vào lưới, rồi cắt sang máy quay đặt thấp
+   ở biên gần, đứng chếch phía trước người ghi bàn, ống kính tự phóng để người cao khoảng nửa khung hình dù đứng xa hay gần.
+   Vì sao cắt cảnh mà không lướt: truyền hình thật cũng cắt; lướt từ trên cao xuống mất gần 2 giây, người ghi bàn bị lọt khỏi khung. */
+let mungOn = false, mungX = 0, fovGoc = 48;
+function mungCam(dt) {
+  const g = goals[goals.length - 1], sc = g && g.scorer, portrait = innerHeight > innerWidth;
+  const on = state === 'goal' && !pso && sc && stateT < 2.3;
+  if (!on) { if (mungOn) { mungOn = false; camera.fov = fovGoc; camera.updateProjectionMatrix(); } return false; }
+  const vp = sc.kid.root.position, side = vp.x > 0 ? -1 : 1;                 // đứng lệch về phía giữa sân để sau lưng người ghi bàn thấy khung thành
+  if (!mungOn) { mungOn = true; fovGoc = camera.fov; mungX = clamp(vp.x + side * 3.4, -HL + 1, HL - 1); camLook.set(vp.x, 0.86, vp.z); }
+  mungX += (clamp(vp.x + side * 3.4, -HL + 1, HL - 1) - mungX) * (1 - Math.exp(-dt * 1.2));
+  camera.position.set(mungX, 1.55, FZ - 0.35);
+  camLook.lerp(_camL.set(vp.x, 0.84 + (sc.jumpY || 0) * 0.4, vp.z), 1 - Math.exp(-dt * 9)); camera.lookAt(camLook);
+  const d = camera.position.distanceTo(camLook), cao = portrait ? 4.6 : 2.9;   // chiều cao cảnh nhìn thấy tại chỗ người ghi bàn (m)
+  camera.fov = clamp(2 * Math.atan(cao * 0.5 / d) * 180 / Math.PI, 9, 52); camera.updateProjectionMatrix();
+  camPos.copy(camera.position); return true;
+}
 function updateCamera(dt) {
   if (window.__dbgCam) { camera.position.copy(window.__dbgCam.p); camera.lookAt(window.__dbgCam.l); return; }   // chỉ dùng khi kiểm thử
   const portrait = innerHeight > innerWidth;
@@ -4586,13 +4743,14 @@ function updateCamera(dt) {
     camera.lookAt(camLook);
     return;
   }
+  if (mungCam(dt)) return;
   // Kiểu truyền hình: bám theo bóng, tự lùi xa khi bóng bổng, tiến gần khi ăn mừng bàn thắng
   const lim = portrait ? HL - 3 : HL - 7;
   let tx = clamp(ball.x * 0.85, -lim, lim), tz = clamp(ball.z * CAM.tzK, -CAM.tzMax, CAM.tzMax);
   mayK += ((MAY[settings.may] || 1) - mayK) * Math.min(1, dt * 3);                    // đổi góc máy: chuyển êm
   let height = (portrait ? CAM.hP : CAM.h) * mayK, back = (portrait ? CAM.backP : CAM.back) * mayK;
   const lift = clamp((ball.y - 0.5) * 0.6, 0, 2.2); height += lift; back += lift;
-  if (state === 'goal') { const g = goals[goals.length - 1], sc = g && g.scorer; if (sc) { tx = sc.x; tz = sc.z * 0.6; } height *= 0.62; back *= 0.62; }
+  if (state === 'goal') { height *= 0.8; back *= 0.8; }
   camPos.set(tx, height, tz + back);
   const lookT = _camL.set(tx, portrait ? 0.3 : 0.7, tz - (portrait ? 1.5 : 2.4 * mayK));
   // (v19d) đá phạt trong tầm sút / phạt đền: hoà dần sang góc máy sau lưng người đá
@@ -5631,7 +5789,7 @@ const BD = (() => {
   return {
     F, U8, HEAD, CW, MAXC, oC, oN, oT, oF,
     // bố cục: Godot đọc 1 lần lúc khởi động
-    layout() { return JSON.stringify({ HEAD, CW, MAXC, oC, oN, oT, oF, total, F7, HL, HW, GOAL_HW, GOAL_H, GOAL_D, FX, FZ, nets: nets.map((P) => [P.nx, P.ny]), conf: confetti.map((c) => '#' + c.m.material.color.getHexString()),
+    layout() { return JSON.stringify({ HEAD, CW, MAXC, oC, oN, oT, oF, total, F7, HL, HW, GOAL_HW, GOAL_H, GOAL_D, PEN_SPOT, PEN_DEPTH, PEN_HALF, FX, FZ, nets: nets.map((P) => [P.nx, P.ny]), conf: confetti.map((c) => '#' + c.m.material.color.getHexString()),
       chars: [...roster[0], ...roster[1]].map((p) => p.kid.ch).concat([REF.k.ch]), gk: [...roster[0], ...roster[1]].map((p) => !!p.isGK).concat([false]), crowd: spectators.map((s) => s.k.ch), bac: spectators.filter((s) => s.y0 > 0).length,
       co: spectators.map((s, i) => [i, s.co, ...s.k.C.rest[14], ...s.k.C.rest[13]]).filter((a) => a[1]).map((a) => [a[0], ...a.slice(2)]) }); },      // co: bạn cầm cờ: [thứ tự, bàn tay phải x y z, khuỷu x y z ở tư thế gốc]
     kits() { return JSON.stringify([...roster[0], ...roster[1]].map((p) => ({ n: p.name, row: p.t.idx * 7 + p.idx, ch: p.kid.ch, num: p.num, c: p.kid.palette, gk: !!p.isGK, t: p.team })).concat([{ n: '', num: '', c: REF.k.palette, gk: false, t: 2 }])); },
