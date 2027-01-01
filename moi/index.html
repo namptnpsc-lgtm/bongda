@@ -202,6 +202,7 @@ kbd.dai{min-width:90px}
 @keyframes theVao{from{transform:translateX(-46px);opacity:0}to{transform:none;opacity:1}}
 #nutBoQua{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));font-weight:700;font-size:16px;color:#ffe9b8;background:var(--nen);border:1.5px solid rgba(247,198,61,.7);border-radius:10px;padding:7px 15px;cursor:pointer;z-index:5}
 .intro #goiYPhim,.intro #dieuKhien,.intro #hud,.intro #goiY,.intro #huongDa{display:none!important}
+#dieuKhien{transition:opacity .3s}.mungBan #dieuKhien{opacity:0}
 .phatLai #goiYPhim,.phatLai #dieuKhien,.phatLai #goiY,.phatLai #huongDa,.phatLai #nhacNho{display:none!important}
 #phatLai{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:6;font-weight:800;letter-spacing:.06em;font-size:17px;color:#fff;background:var(--do);border-radius:8px;padding:6px 14px 6px 11px;display:flex;align-items:center;gap:9px;box-shadow:0 0 0 2px var(--vang)}
 #phatLai span{font-weight:600;letter-spacing:0;font-size:15px;color:#ffe9b8;border-left:1.5px solid rgba(255,255,255,.45);padding-left:9px}
@@ -419,14 +420,14 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=c37dd80ed8"></script>
+<script src="nao.js?v=37f7229243"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),
    (2) hiện 1 thanh tiến độ chung, (3) đổi sân / đổi ngày đêm chỉ tải thêm đúng gói hình còn thiếu. */
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[30750756,0,"5f351153cd"],"san1.pck":[7167140,0,"c64e04c037"],"san1_ngay.pck":[4036776,0,"2a25d1e133"],"san1_dem.pck":[2607772,0,"25e8744f1d"],"san2.pck":[3651076,0,"32c25ea6a4"],"san2_ngay.pck":[2861608,0,"56096f8b72"],"san2_dem.pck":[1820284,0,"068079b3d3"],"san3.pck":[3190944,0,"52e05230bd"],"san3_ngay.pck":[1848520,0,"ca239cc440"],"san3_dem.pck":[824604,0,"ef314f4507"],"san4.pck":[1070200,0,"bc3f4b8f39"],"san4_ngay.pck":[1443368,0,"809703b5ec"],"san4_dem.pck":[942940,0,"71f5d90bff"]},"san":[1,2,3,4]};
+  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[31249332,0,"dc6165f74a"],"san1.pck":[7167140,0,"c64e04c037"],"san1_ngay.pck":[4036776,0,"2a25d1e133"],"san1_dem.pck":[2607772,0,"25e8744f1d"],"san2.pck":[3651076,0,"32c25ea6a4"],"san2_ngay.pck":[2861608,0,"56096f8b72"],"san2_dem.pck":[1820284,0,"068079b3d3"],"san3.pck":[3190944,0,"52e05230bd"],"san3_ngay.pck":[1848520,0,"ca239cc440"],"san3_dem.pck":[824604,0,"ef314f4507"],"san4.pck":[9726444,0,"2bc47e335a"],"san4_ngay.pck":[1547976,0,"5ea8692d2b"],"san4_dem.pck":[850940,0,"362f7c9ab7"]},"san":[1,2,3,4]};
   const bar = $('thanhTai').firstElementChild, chu = $('chuTai'), F0 = window.fetch.bind(window);
   const MEO = ['Giữ nút SÚT càng lâu thì bóng đi càng mạnh, nhưng giữ quá lâu bóng dễ bay vọt xà.', 'Bóng đang bay tới, bấm sẵn CHUYỀN để chuyền 1 chạm, bấm sẵn SÚT để vô lê hoặc đánh đầu.', 'Xoạc từ phía sau dễ bị thổi phạt. Hai thẻ vàng thành một thẻ đỏ, phải ra ngoài 1 phút.',
     'Bấm LỪA đúng lúc đối phương lao vào thì qua người dễ hơn.', 'Kéo cần về phía góc khung thành trước khi thả nút SÚT để chọn góc.', 'Đá biên, phạt góc: kéo cần xoay mũi tên, rồi bấm CHUYỀN hoặc BỔNG.', 'Đá luân lưu: khi làm thủ môn, kéo cần chọn hướng bay người trước lúc bóng được sút.', 'Giữ nút KHE lâu hơn để chọc khe xa hơn.'];

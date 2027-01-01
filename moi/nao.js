@@ -1560,7 +1560,7 @@ const SCHOOL = {
 // Kích thước sân dùng ở khắp nơi (dựng cảnh, luật, máy chơi) nên đổi chế độ thì tải lại trang. Đọc ngay từ đầu,
 // trước khi dựng sân: ưu tiên dấu # trên địa chỉ trang (#f7 / #f5 – để chạy được cả khi trình duyệt chặn bộ nhớ),
 // sau đó tới thiết lập đã lưu.
-const CO11 = window.SAN11 === true || (() => { try { return /f11/.test(location.hash); } catch (e) { return false; } })();          // (v38) sân vận động đá 11 người
+const CO11 = window.SAN11 !== false;          // (v38) sân vận động đá 11 người
 const MODE = (() => {
   try { const h = String(location.hash || ''); if (/f11/.test(h)) return 'f11'; if (/f7/.test(h)) return 'f7'; if (/f5/.test(h)) return 'f5'; } catch (e) { /* bỏ qua */ }
   try { const q = JSON.parse(localStorage.getItem('bongda_times_school') || '{}'); return CO11 && q.venue === 4 ? 'f11' : q.mode === 'f7' ? 'f7' : 'f5'; } catch (e) { return 'f5'; }
@@ -6643,7 +6643,7 @@ function updateVisuals(dt, time) {
 const camLook = new THREE.Vector3(0, 0, 0), camPos = new THREE.Vector3(0, 20, 30);
 // Thông số máy quay trận đấu: h / back = độ cao / khoảng lùi (màn ngang), hP / backP: màn dọc;
 // tzK, tzMax: máy quay dịch ngang theo bóng (hệ số, tối đa) – sân 7 rộng hơn nên bám ngang nhiều hơn để luôn thấy bóng ở biên gần
-const CAM = F11 ? { h: 14.2, back: 23, hP: 24, backP: 29, tzK: 0.64, tzMax: 15 } : F7 ? { h: 12.2, back: 19.6, hP: 19.5, backP: 24, tzK: 0.5, tzMax: 6.5 }
+const CAM = F11 ? { h: 12.4, back: 20.0, hP: 22, backP: 26.5, tzK: 0.72, tzMax: 17.4 } : F7 ? { h: 12.2, back: 19.6, hP: 19.5, backP: 24, tzK: 0.5, tzMax: 6.5 }
   : { h: 10.4, back: 16.6, hP: 17, backP: 21, tzK: 0.38, tzMax: 3.8 };
 let camAngle = 0;
 // MÁY QUAY MÀN HÌNH CHÍNH: lượn chậm phía đường biên gần, tầm nhìn thấp để thấy sân, trường, cây, phố; khung bảng chọn nằm
@@ -6712,10 +6712,10 @@ function updateCamera(dt) {
   // Kiểu truyền hình: bám theo bóng, tự lùi xa khi bóng bổng, tiến gần khi ăn mừng bàn thắng
   const lim = portrait ? HL - 3 : HL - 7;
   let tx = clamp(ball.x * (F11 ? 0.9 : 0.85), -lim, lim), tz = clamp(ball.z * CAM.tzK, -CAM.tzMax, CAM.tzMax);
-  if (F11 && dangGoc()) { tx = Math.sign(ball.x) * (HL - 11); tz = ball.z * 0.30; }          // phạt góc: thấy cả người đá lẫn đám đông trước khung thành
+  const goc11 = F11 && dangGoc(), gocGan = goc11 && ball.z > 0; if (goc11) { tx = Math.sign(ball.x) * (HL - (gocGan ? 7 : 11)); tz = gocGan ? 15 : ball.z * 0.30; }          // phạt góc: thấy cả người đá lẫn đám đông trước khung thành
   mayK += ((MAY[settings.may] || 1) - mayK) * Math.min(1, dt * 3);                    // đổi góc máy: chuyển êm
   let height = (portrait ? CAM.hP : CAM.h) * mayK, back = (portrait ? CAM.backP : CAM.back) * mayK;
-  const lift = clamp((ball.y - 0.5) * 0.6, 0, 2.2); height += lift; back += lift;
+  const lift = clamp((ball.y - 0.5) * 0.6, 0, 2.2); height += lift; back += lift; if (gocGan) { height += 4; back += 6.5; }          // góc ở phía máy quay: lùi ra và lên cao thì người đá mới nằm trong khung hình
   if (state === 'goal') { height *= 0.8; back *= 0.8; }
   camPos.set(tx, height, tz + back);
   const lookT = _camL.set(tx, portrait ? 0.3 : 0.7, tz - (portrait ? 1.5 : 2.4 * mayK));
@@ -6803,6 +6803,7 @@ function aoCam(dt) {
 }
 
 let lastHud = '', lastMode = null, lastSetKey = '', chipT = -9;
+let anNut = false;
 // nút BỔNG thành SÚT BỔNG khi đang hướng về khung thành; giữ nhãn thêm 0,4 giây để chữ không nhấp nháy khi cần đảo qua lại
 function coChip(c) { if (chipZone(c)) chipT = gt; return gt - chipT < 0.4 && !c.isGK; }
 // Dòng nhắc phím (máy tính) theo từng kiểu nút
@@ -6884,6 +6885,7 @@ function updateHUD() {
   const psoGk = !!(pso && c && c.isGK && !hasBall);      // (v21) luân lưu, đội bạn sút: con chỉ kéo cần chọn hướng bay người
   const mode = psoGk ? 'psoGk' : gkH ? 'gkh' + (gkCanPunt(c) ? 'P' : '') + (gkCanDrop(c) ? 'D' : '')
     : sh && c.setType === 'pen' ? 'pen' : sh && TI && c.setType === 'in' ? 'thr' : sh ? 'set' : hasBall ? (crossZone(c) ? 'cross' : coChip(c) ? 'chip' : 'ball') : inc ? (ball.y > 0.45 ? 'head' : 'one') : 'def';
+  const an = !demo && state === 'goal'; if (an !== anNut) { anNut = an; document.body.classList.toggle('mungBan', an); }          // (v38) đang ăn mừng thì các nút đá mờ đi cho thoáng hình
   if (mode !== lastMode || nutGon() !== lastGon) {
     lastMode = mode; lastGon = nutGon(); document.body.classList.toggle('nutGon', lastGon);
     const gk = gkH, gkP = gk && mode.includes('P'), gkD = gk && mode.includes('D'), bm = mode === 'ball' || mode === 'cross' || mode === 'chip';
@@ -7037,7 +7039,7 @@ function buildMenu() {
   updateGfxLabel();
   // CHỌN SÂN: Futsal 5 người / Sân 7 người – đổi thì lưu lại rồi tải lại trang (kích thước sân dùng ở khắp nơi)
   const san = $('chonSan');
-  for (const [m, label] of [['f5', 'Futsal 5 người'], ['f7', 'Sân 7 người'], ...(CO11 ? [['f11', 'Sân 11 người']] : [])]) {
+  for (const [m, label] of [['f5', 'Sân 5'], ['f7', 'Sân 7'], ...(CO11 ? [['f11', 'Sân 11']] : [])]) {
     const b = document.createElement('button');
     b.textContent = label; if (m === MODE) b.className = 'chon';
     b.onclick = () => { if (m !== MODE) { showNote(`Đang chuyển sang <b>${label}</b>…`, 4); setTimeout(() => switchMode(m), 120); } };
@@ -7452,8 +7454,8 @@ ${F7 ? '' : `<li><b>Lỗi tích lũy</b> (luật futsal): số lỗi của mỗi
     {
       title: 'Đội hình và lối chơi',
       html: `<ul>
-<li>Ở màn hình chính chọn <b>Sân</b>: <b>Futsal 5 người</b> (sân 36 × 20 m) hoặc <b>Sân 7 người</b> (sân 50 × 30 m, khung thành 5 m, đá biên đứng cách 6 m, phạt đền chấm 9 m, không tính lỗi tích lũy).${CO11 ? ' <b>Sân vận động</b> đá <b>11 người</b>: sân 82 × 50 m, khung thành 6,4 m, có ném biên và việt vị.' : ''} Đổi sân thì trò chơi tải lại.</li>
-${F7 ? `<li><b>Đội hình</b>: ${FORM_KEYS.map((k) => `<b>${k}</b> – ${FORM_INFO[k]}`).join('; ')}. Tên vị trí của từng bạn đổi theo đội hình (xem mục <b>✏️ Tên cầu thủ đội mình</b>).</li>` : '<li>Chọn <b>Sân 7 người</b> để có thêm 3 đội hình: 2-3-1, 3-2-1, 2-1-2-1.</li>'}
+<li>Ở màn hình chính chọn <b>Loại sân</b>: <b>Sân 5</b> (futsal 5 người, 36 × 20 m), <b>Sân 7</b> (7 người, 50 × 30 m, khung thành 5 m, đá biên đứng cách 6 m, phạt đền chấm 9 m, không tính lỗi tích lũy).${CO11 ? ' <b>Sân 11</b> đá 11 người trong sân vận động: 82 × 50 m, khung thành 6,4 m, có ném biên và việt vị.' : ''} Đổi sân thì trò chơi tải lại.</li>
+${F7 ? `<li><b>Đội hình</b>: ${FORM_KEYS.map((k) => `<b>${k}</b> – ${FORM_INFO[k]}`).join('; ')}. Tên vị trí của từng bạn đổi theo đội hình (xem mục <b>✏️ Tên cầu thủ đội mình</b>).</li>` : '<li>Chọn <b>Sân 7</b> để có thêm 3 đội hình: 2-3-1, 3-2-1, 2-1-2-1.</li>'}
 <li><b>Lối chơi</b> của đội mình: ${STYLE_KEYS.map((k) => `<b>${STYLES[k].full}</b> – ${STYLES[k].info}`).join('; ')}. Các bạn máy trong đội mình chạy chỗ, kèm người, chuyền bóng theo lối chơi con chọn.</li>
 <li>Đang đá cũng đổi được: bấm <b>⏸</b> (tạm dừng) rồi chọn lại. Màn hình tạm dừng cho biết <b>đội bạn đang đá thế nào</b>.</li>
 <li>Mẹo: đội bạn dồn ép thì thử <b>Phản công</b> (chuyền nhanh ra sau lưng đội bạn); đội bạn lùi sâu phòng ngự thì thử <b>Kiểm soát</b> hoặc <b>Dồn ép</b>.</li></ul>`,
@@ -7898,7 +7900,7 @@ if (/fps/.test(location.hash)) {
 if (F11) {
   const W = 204, L = FIELD_L + 5, H = Math.round(W * (FIELD_W + 5) / L), q = Math.min(2, window.devicePixelRatio || 1), k = W * q / L, c = document.createElement('canvas'); c.id = 'raDa'; c.width = W * q; c.height = H * q; c.className = 'an'; document.body.appendChild(c);
   const x = c.getContext('2d'), n = document.createElement('canvas'); n.width = c.width; n.height = c.height; const X = (v) => c.width / 2 + v * k, Z = (v) => c.height / 2 + v * k;
-  { const g = n.getContext('2d'); g.fillStyle = 'rgba(18,58,30,.74)'; g.fillRect(0, 0, n.width, n.height); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = q; const R = (a, b, w, h) => g.strokeRect(X(a), Z(b), w * k, h * k);
+  { const g = n.getContext('2d'); g.fillStyle = 'rgba(16,64,34,.88)'; g.fillRect(0, 0, n.width, n.height); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = q; const R = (a, b, w, h) => g.strokeRect(X(a), Z(b), w * k, h * k);
     R(-HL, -HW, FIELD_L, FIELD_W); g.beginPath(); g.moveTo(X(0), Z(-HW)); g.lineTo(X(0), Z(HW)); g.stroke(); g.beginPath(); g.arc(X(0), Z(0), VG_R * k, 0, 7); g.stroke(); R(-HL, -PEN_HALF, PEN_DEPTH, PEN_HALF * 2); R(HL - PEN_DEPTH, -PEN_HALF, PEN_DEPTH, PEN_HALF * 2); g.lineWidth = 2.4 * q; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * HL), Z(-GOAL_HW)); g.lineTo(X(s * HL), Z(GOAL_HW)); g.stroke(); } }
   let t = 0; const cham = (a, b, r, m, v) => { x.beginPath(); x.arc(X(clamp(a, -HL - 1.5, HL + 1.5)), Z(clamp(b, -HW - 1.5, HW + 1.5)), r * q, 0, 7); x.fillStyle = m; x.fill(); if (v) { x.strokeStyle = v; x.lineWidth = 1.1 * q; x.stroke(); } };
   window.__raDa = (dt) => {
