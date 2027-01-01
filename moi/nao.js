@@ -357,7 +357,7 @@ const MAY_DT = (() => {
     if (Math.abs(S.lac) > 0.004 || Math.abs(S.lac0) > 0.004) lacThan(P, S.lac0 + (S.lac - S.lac0) * tl);
     if (S.nguc > 0.004 || S.nguc0 > 0.004) nguaNguc(P, S.nguc0 + (S.nguc - S.nguc0) * tl);
     const D = S.dg; if (D) dangThem(S, P, D, dt);
-    if (D && (D.ngoi > 0.04 || D.treo > 0.04)) { S.kh[0].on = S.kh[1].on = false; } else { haHong(S, P, dt); chanTru(S, P, D && D.nh > 0.015 ? 0 : chamDat(d, tv, g), dt); }
+    if (D && (D.ngoi > 0.04 || D.treo > 0.04)) { S.kh[0].on = S.kh[1].on = false; if (D.ngoi > 0.04 && D.treo < 0.04) chanTrenCo(S, P); } else { haHong(S, P, dt); chanTru(S, P, D && D.nh > 0.015 ? 0 : chamDat(d, tv, g), dt); }
     if (S.nhin) nhinTheo(S, P, dt); if (D) tayThem(S, P, D, dt); tayBong(S, P, tl); if (!S.P) S.P = dangMoi(); S.P.q.set(P.q); for (let n = 0; n < 3; n++) S.P.h[n] = P.h[n]; return P;      // giữ riêng dáng vừa vẽ của từng người (_P dùng chung cho mọi người)
   }
 
@@ -491,8 +491,18 @@ const MAY_DT = (() => {
      he của tay: 0 theo ngực, 1 theo toạ độ sân (vai bạn, bàn tay bạn), 2 theo đầu */
   const dgMoi = () => ({ v: 9, gap: 0, GAP: 0, ng: 0, NG: 0, nh: 0, NH: 0, ngoi: 0, NGOI: 0, treo: 0, TREO: 0, cui: 0, CUI: 0, xoay: 0, XOAY: 0, tay: [0, 1].map(() => ({ w: 0, W: 0, x: 0, y: 0, z: 0, X: 0, Y: 0, Z: 0, he: 0, v: 11 })) });
   const _qd = new Float32Array(8), NGOI_ = [[0, -0.16], [14, -1.76], [15, 0.74], [16, 0.16], [18, -1.76], [19, 0.74], [20, 0.16]], TREO_ = [[14, -0.30], [15, 1.05], [16, 0.5], [18, -0.12], [19, 0.95], [20, 0.5]];
+  // (v43) đang ngồi xuống, đứng lên: bàn chân không chìm xuống cỏ – cổ chân thấp hơn mặt cỏ thì co gối lại cho chân đặt trên cỏ, thành dáng ngồi xổm rồi mới duỗi chân
+  function chanTrenCo(S, P) {
+    const R = S.R, k = S.cao; for (let b = 0; b < 2; b++) {
+      const u = b ? 18 : 14; qxoay(P.q, 0, R[u][0] - R[0][0], R[u][1] - R[0][1], R[u][2] - R[0][2], _a); const hx = P.h[0] * k + _a[0], hy = P.h[1] * k + _a[1], hz = P.h[2] * k + _a[2];
+      qnhan(P.q, 0, P.q, u * 4, _QT, 0); qxoay(_QT, 0, R[u + 1][0] - R[u][0], R[u + 1][1] - R[u][1], R[u + 1][2] - R[u][2], _a); const gx = hx + _a[0], gy = hy + _a[1], gz = hz + _a[2];
+      qnhan(_QT, 0, P.q, (u + 1) * 4, _QT, 4); qxoay(_QT, 4, R[u + 2][0] - R[u + 1][0], R[u + 2][1] - R[u + 1][1], R[u + 2][2] - R[u + 1][2], _a); const cx = gx + _a[0], cy = gy + _a[1], cz = gz + _a[2], m = 0.074 * k;
+      if (cy < m) keoChan(S, P, b, u, hx, hy, hz, gx, gy, gz, cx, cy, cz, cx, m, Math.max(cz, hz + 0.10 * k));
+    }
+  }
   function dangThem(S, P, D, dt) {
-    const a = 1 - Math.exp(-D.v * dt), q = P.q; for (const k of ['gap', 'ng', 'nh', 'ngoi', 'treo', 'cui', 'xoay']) D[k] += (D[k.toUpperCase()] - D[k]) * a;
+    // (v43) vào dáng, ra dáng có đà: tăng dần rồi hãm lại (trước đây đổi ngay với tốc độ lớn nhất nên cúi, ngồi bị giật ở khung đầu); ngồi xuống chậm hơn các dáng khác
+    const q = P.q, V = D.tv || (D.tv = {}); for (const k of ['gap', 'ng', 'nh', 'ngoi', 'treo', 'cui', 'xoay']) { const T = D[k.toUpperCase()], o = D.v * (k === 'ngoi' ? 0.95 : 1.7), e = Math.exp(-o * dt), x = D[k] - T, v = V[k] || 0, t = (v + o * x) * dt; D[k] = T + (x + t) * e; V[k] = (v - o * t) * e; if (T === 0 && Math.abs(D[k]) < 1e-4 && Math.abs(V[k]) < 1e-3) D[k] = V[k] = 0; }
     const x = (j, ax, ay, az, g) => { if (Math.abs(g) < 1e-4) return; const h = g / 2, n = Math.sin(h); _qn[0] = ax * n; _qn[1] = ay * n; _qn[2] = az * n; _qn[3] = Math.cos(h); qnhan(_qn, 0, q, j * 4, _qn, 4); for (let d = 0; d < 4; d++) q[j * 4 + d] = _qn[4 + d]; };
     for (const [T, w] of [[NGOI_, D.ngoi], [TREO_, D.treo]]) if (w > 0.001) for (const [j, g] of T) { const i = j * 4; let bx = Math.sin(g / 2), bw = Math.cos(g / 2); const d = q[i] * bx + q[i + 3] * bw, u = d < 0 ? -w : w; q[i] = q[i] * (1 - w) + bx * u; q[i + 1] *= 1 - w; q[i + 2] *= 1 - w; q[i + 3] = q[i + 3] * (1 - w) + bw * u; const m = 1 / Math.hypot(q[i], q[i + 1], q[i + 2], q[i + 3]); for (let n = 0; n < 4; n++) q[i + n] *= m; }
     if (D.ngoi > 0.001) { const w = D.ngoi; x(14, 0, 1, 0, 0.27 * w); x(18, 0, 1, 0, -0.27 * w);          // (v40) ngồi duỗi chân: gối hơi co, gót chân đặt trên cỏ, hai chân mở ra hai bên bạn ngồi trước (trước đây cẳng chân và giày chìm dưới mặt cỏ)
@@ -506,7 +516,10 @@ const MAY_DT = (() => {
       const T = D.tay[b]; { const o = Math.min(15, T.v * 1.5), n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; for (let i = 0; i < n; i++) { T.wv = (T.wv || 0) + (o * o * (T.W - T.w) - 2 * o * (T.wv || 0)) * h; T.w += T.wv * h; } T.w = kep(T.w, 0, 1); } if (T.w < 0.004) { T.w = T.W > 0 ? T.w : 0; T.co = false; if (S.nhoTay) S.nhoTay[b][0][4] = S.nhoTay[b][1][4] = 0; if (T.W <= 0) continue; } let x, y, z; const k = S.cao;
       if (T.he === 1) { const X = T.X - S.vx, Z = T.Z - S.vz, c = Math.cos(S.vy), s = Math.sin(S.vy); x = X * c - Z * s; y = T.Y; z = X * s + Z * c; }
       else { const R = S.R; let px = P.h[0] * k, py = P.h[1] * k, pz = P.h[2] * k, c = 0; for (let n = 0; n < 4; n++) _qt[n] = P.q[n]; for (const j of T.he === 2 ? [1, 2, 3, 4, 5] : [1, 2, 3]) { qxoay(_qt, 0, R[j][0] - R[c][0], R[j][1] - R[c][1], R[j][2] - R[c][2], _tw); px += _tw[0]; py += _tw[1]; pz += _tw[2]; qnhan(_qt, 0, P.q, j * 4, _qt, 16); for (let n = 0; n < 4; n++) _qt[n] = _qt[16 + n]; c = j; } qxoay(_qt, 0, T.X * k, T.Y * k, T.Z * k, _tw); x = px + _tw[0]; y = py + _tw[1]; z = pz + _tw[2]; }
-      if (!T.co) { T.x = x; T.y = y; T.z = z; T.ax = T.ay = T.az = 0; T.co = true; } else { const o = T.v * 2.0, n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; for (let i = 0; i < n; i++) { T.ax += (o * o * (x - T.x) - 2 * o * T.ax) * h; T.ay += (o * o * (y - T.y) - 2 * o * T.ay) * h; T.az += (o * o * (z - T.z) - 2 * o * T.az) * h; T.x += T.ax * h; T.y += T.ay * h; T.z += T.az * h; } } /* bàn tay đổi chỗ: tăng tốc rồi hãm lại, không vọt ngay */ { const r = xuongTay(S, P, b, _rt[b]); keoTayXa(S, P, b, T.x, T.y, T.z, T.w, Math.hypot(x - r[0], y - r[1], z - r[2])); }
+      const hy = P.h[1] * k; y -= hy;          // (v43) làm mượt theo độ cao so với hông: nhảy lên thì tay lên theo ngay, không bị tụt lại phía dưới 20 cm
+      if (!T.co) { T.x = x; T.y = y; T.z = z; T.ax = T.ay = T.az = 0; T.co = true; } else { const o = T.v * 2.0, n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; for (let i = 0; i < n; i++) { T.ax += (o * o * (x - T.x) - 2 * o * T.ax) * h; T.ay += (o * o * (y - T.y) - 2 * o * T.ay) * h; T.az += (o * o * (z - T.z) - 2 * o * T.az) * h; T.x += T.ax * h; T.y += T.ay * h; T.z += T.az * h; } } /* bàn tay đổi chỗ: tăng tốc rồi hãm lại, không vọt ngay */ { const r = xuongTay(S, P, b, _rt[b]), ty = T.y + hy, xa = Math.hypot(x - r[0], y + hy - r[1], z - r[2]); keoTayXa(S, P, b, T.x, ty, T.z, T.w, xa);
+        // (v43) chạm vai bạn, nắm tay bạn: bàn tay xoay theo cẳng tay nên sau lượt đầu lòng bàn tay còn lệch tới 12 cm; kéo thêm 1 lượt thì chạm đúng chỗ
+        if (T.he === 1 && T.w > 0.5) { const n = S.nhoTay; S.nhoTay = S.nhoTay2; keoTayXa(S, P, b, T.x, ty, T.z, (T.w - 0.5) * 2, xa); S.nhoTay2 = S.nhoTay; S.nhoTay = n; } }
     }
   }
 
@@ -1287,7 +1300,7 @@ const DT = (() => {
   function tachNguoi(dt) {
     const ds = allPlayers, n = ds.length, toi = 2.6 * dt, nam = (p) => p.dive > 0 || p.down > 0 || p.fallen > 0 || p.lunge > 0 || !!(p.may && p.may.S.act && p.may.S.act.nam);
     for (let i = 0; i < n; i++) for (let j = i + 1; j <= n; j++) {
-      const a = ds[i], c = j < n ? ds[j] : REF; if (c === REF && !REF.k) continue; if (MUNG.om2 && c !== REF && a.team === c.team) continue; const A = a.may && a.may.bat ? a.may.S : null, C = c.may && c.may.bat ? c.may.S : null; let dx = (C ? C.rx : c.x) - (A ? A.rx : a.x), dz = (C ? C.rz : c.z) - (A ? A.rz : a.z); const R = c === REF ? 0.95 : 0.52, d = Math.hypot(dx, dz);
+      const a = ds[i], c = j < n ? ds[j] : REF; if (c === REF && !REF.k) continue; const gan = MUNG.om2 && c !== REF && a.team === c.team ? MUNG.cach(a, c) : 0; const A = a.may && a.may.bat ? a.may.S : null, C = c.may && c.may.bat ? c.may.S : null; let dx = (C ? C.rx : c.x) - (A ? A.rx : a.x), dz = (C ? C.rz : c.z) - (A ? A.rz : a.z); const R = gan || (c === REF ? 0.95 : 0.52), d = Math.hypot(dx, dz);          // gan: đang xếp đội hình ăn mừng thì cho đứng sát nhau hơn nhưng không đi xuyên qua nhau
       if (d >= R || d < 1e-4) continue; const na = nam(a), nc = nam(c); if (na && nc) continue; dx /= d; dz /= d; let wa = c === REF ? 0 : A && A.act ? 0.05 : ball.owner === a ? 0.35 : 1, wc = c === REF ? 1 : C && C.act ? 0.05 : ball.owner === c ? 0.35 : 1; if (na) { wa = 0; wc = 1; } else if (nc) { wc = 0; wa = 1; } const T = wa + wc, q = Math.min(R - d, toi * 2), ma = q * wa / T, mc = q * wc / T;
       if (ma > 0) { a.x -= dx * ma; a.z -= dz * ma; if (A) { A.rx -= dx * ma; A.rz -= dz * ma; } } if (mc > 0) { c.x += dx * mc; c.z += dz * mc; if (C) { C.rx += dx * mc; C.rz += dz * mc; } }
     }
@@ -1360,7 +1373,7 @@ const MUNG = (() => {
   const the = (p, k, v) => hai(p, ...THE[k], 0, v), thaTay = (p) => { for (const T of dg(p).tay) T.W = 0; };
   function nghi(p) { const s = may(p), D = s.S.dg; s.hm = null; if (!D) return; for (const k of ['GAP', 'NG', 'NH', 'NGOI', 'TREO', 'CUI', 'XOAY']) D[k] = 0; for (const T of D.tay) T.W = 0; }
   // cắt cảnh (phát lại, giao bóng): trả người về dáng thường ngay, không để tay còn giơ dở
-  function nghiNgay(p) { nghi(p); const D = may(p).S.dg; if (!D) return; for (const k of ['gap', 'ng', 'nh', 'ngoi', 'treo', 'cui', 'xoay']) D[k] = 0; for (const T of D.tay) { T.w = T.wv = 0; T.co = false; } }
+  function nghiNgay(p) { nghi(p); const D = may(p).S.dg; if (!D) return; for (const k of ['gap', 'ng', 'nh', 'ngoi', 'treo', 'cui', 'xoay']) D[k] = 0; D.tv = {}; for (const T of D.tay) { T.w = T.wv = 0; T.co = false; } }
   const quay = (p, y) => { may(p).hm = y; }, toi = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), xa = (p, x, z) => Math.hypot(p.x - x, p.z - z), ban = (p) => !!S_(p).act;
   const dien = (p, t, o) => DT.dien(p, t, Object.assign({ g: 0 }, o));
 
@@ -1405,41 +1418,68 @@ const MUNG = (() => {
 
   /* ---------- KIỂU CẢ ĐỘI ---------- */
   const vai = (q, ben, ra) => { const s = S_(q), c = Math.cos(s.ry), n = Math.sin(s.ry), lx = 0.145 * ben * s.cao, lz = ra; return [s.rx + lx * c + lz * n, 1.09 * s.cao, s.rz - lx * n + lz * c]; };        // điểm trên vai trái (ben = 1) hoặc phải của bạn q, lùi ra sau lưng ra mét
+  /* (v43) AI THAM GIA: chỉ các bạn chạy kịp về trong khoảng 2 giây mới vào đội hình; bạn ở xa vẫn chạy về, đứng vòng ngoài giơ tay reo. Mọi người vào đúng chỗ rồi mới bắt đầu diễn.
+     Trước đây ai cũng được xếp chỗ và hết giờ chờ là diễn, nên bạn còn cách mấy mét vẫn quàng tay vào không khí, người ghi bàn được nhấc bổng khi bạn nhấc chưa tới nơi */
+  const NGOAI = [[-1.9, -1.0], [1.9, -1.0], [-2.6, -0.2], [2.6, -0.2], [-1.2, -2.0], [1.2, -2.0]];
+  function nhomDoi(toiDa) {
+    if (!K.P) {
+      const ds = K.dong.filter((q) => q.kid && !(q.offT > 0)).sort((a, b) => dist2(a, K.sc) - dist2(b, K.sc)), kip = ds.filter((q) => xa(q, K.sc.x, K.sc.z) < 9.5).slice(0, toiDa);
+      K.P = kip.length > 1 ? kip : ds.slice(0, Math.min(2, toiDa)); K.P.sort((a, b) => K.dong.indexOf(a) - K.dong.indexOf(b)); K.ngoai = ds.filter((q) => !K.P.includes(q)); K.cho0 = clamp(K.P.reduce((m, q) => Math.max(m, xa(q, K.sc.x, K.sc.z)), 0) / 4.6 + 0.9, 1.2, 4.2);
+    }
+    K.ngoai.forEach((q, i) => { if (ban(q)) return; const c = NGOAI[i % 6], x = K.sc.x + c[0], z = K.sc.z + c[1], d = xa(q, x, z); if (i < 6) moveTo(q, x, z, 5.4); the(q, 'cao', 7); if (d < 0.8 || i >= 6) { quay(q, toi(q, K.sc)); if ((i + Math.floor(K.t * 1.3)) % 3 === 0) nhay(q, 1.2 + (i % 3) * 0.05); } });
+    return K.P;
+  }
+  // chạy vào đúng chỗ (lệch dưới 14 cm mới coi là tới); trả về true khi đã đứng vào chỗ
+  function vaoCho(q, x, z, v = 5) { const d = xa(q, x, z), s = may(q); if (ban(q)) { const S = s.S; S.rx += (x - S.rx) * 0.06; S.rz += (z - S.rz) * 0.06; return d < 0.2; } if (d > 0.14) s.ngh = false; moveTo(q, x, z, v); return d < 0.17; }
+  // vị trí khớp vai thật (toạ độ sân) của bạn q theo dáng đang đứng: b = 0 vai trái, 1 vai phải
+  const _vt = new Float64Array(12); function vaiThat(q, b) { const S = S_(q); if (!S.P) return [S.rx, 1.09 * S.cao, S.rz]; const r = DT.M.xuongTay(S, S.P, b, _vt), c = Math.cos(S.vy), n = Math.sin(S.vy); return [S.vx + r[0] * c + r[2] * n, r[1], S.vz - r[0] * n + r[2] * c]; }
+  // đặt bàn tay b của q lên vai gần nhất của bạn r (tay người dài chừng 45 cm nên không với sang vai bên kia)
+  function khoac(q, b, r) { const s = S_(q), t = S_(r), dx = s.rx - t.rx, dz = s.rz - t.rz, ben = dx * Math.cos(t.ry) - dz * Math.sin(t.ry) > 0 ? 0 : 1, V = vaiThat(r, ben), d = Math.hypot(dx, dz) || 1; tay(q, b, 1, V[0] + dx / d * 0.02 - Math.sin(t.ry) * 0.035, V[1] + 0.055 * t.cao, V[2] + dz / d * 0.02 - Math.cos(t.ry) * 0.035, 1, 12); }
+  const ganNhat = (q, P) => P.reduce((m, r) => (r === q ? m : Math.min(m, xa(q, r.x, r.z))), 99);
   const KIEU2 = {
     vongtron(u) {
-      const P = [K.sc, ...K.dong.slice(0, 5)], n = P.length, R = n <= 3 ? 0.56 : n === 4 ? 0.62 : n === 5 ? 0.72 : 0.82; if (!K.C) { K.C = { x: K.sc.x, z: K.sc.z - R }; K.goc = P.map((q, i) => (i === 0 ? 0 : null)); let con = []; for (let i = 1; i < n; i++) con.push(i * 2 * pi / n); for (const q of P.slice(1)) { let b = 9, k = 0; con.forEach((a, i) => { const d = xa(q, K.C.x + Math.sin(a) * R, K.C.z + Math.cos(a) * R); if (d < b) { b = d; k = i; } }); K.goc[P.indexOf(q)] = con.splice(k, 1)[0]; } }
-      let du = true; P.forEach((q, i) => { const a = K.goc[i], x = K.C.x + Math.sin(a) * R, z = K.C.z + Math.cos(a) * R; if (!ban(q)) { moveTo(q, x, z, 4.6); if (xa(q, x, z) > 0.28) du = false; else { const s = S_(q); s.rx += (x - s.rx) * 0.06; s.rz += (z - s.rz) * 0.06; } } if (xa(q, x, z) < 0.9) quay(q, a + pi); dg(q).CUI = 0.25; });
-      if (du || u > 1.5) K.om2 = K.om2 || u; if (K.om2) { P.forEach((q, i) => { const a = K.goc[i]; let t = null, p = null, ta = 9, pa = 9; P.forEach((r, j) => { if (j === i) return; let d = goc(K.goc[j] - a); if (d > 0 && d < ta) { ta = d; t = r; } if (d < 0 && -d < pa) { pa = -d; p = r; } }); t = t || p; p = p || t; const f = a + pi, lx = Math.cos(f), lz = -Math.sin(f), T = (t.x - q.x) * lx + (t.z - q.z) * lz > 0 ? [t, p] : [p, t]; for (const b of [0, 1]) { const s = S_(T[b]), o = s.ry; tay(q, b, 1, s.rx - Math.sin(o) * 0.11, 1.10 * s.cao + (ban(T[b]) ? 0.05 : 0), s.rz - Math.cos(o) * 0.11, 1, 12); } });
-        if (u - K.om2 > 0.35 && !P.some(ban) && K.lan < 4) { K.lan++; P.forEach((q) => dien(q, 'mung_nhay', { t: 0.12, r: 1.35, ra: 0.80, vx: 0, vz: 0 })); } }
-      return (K.om2 && u - K.om2 > 3.0) || u > 5;
+      const P = [K.sc, ...nhomDoi(5)], n = P.length, R = n <= 2 ? 0.30 : 0.62 / (2 * Math.sin(pi / n)); if (!K.C) { K.C = { x: K.sc.x, z: K.sc.z - R }; K.goc = P.map((q, i) => (i === 0 ? 0 : null)); let con = []; for (let i = 1; i < n; i++) con.push(i * 2 * pi / n); for (const q of P.slice(1)) { let b = 99, k = 0; con.forEach((a, i) => { const d = xa(q, K.C.x + Math.sin(a) * R, K.C.z + Math.cos(a) * R); if (d < b) { b = d; k = i; } }); K.goc[P.indexOf(q)] = con.splice(k, 1)[0]; } }
+      let du = true; P.forEach((q, i) => { const a = K.goc[i], x = K.C.x + Math.sin(a) * R, z = K.C.z + Math.cos(a) * R; if (!vaoCho(q, x, z)) du = false; if (xa(q, x, z) < 0.9) quay(q, a + pi); if (K.om2) { dg(q).CUI = 0.25; dg(q).GAP = 0.14; } });
+      if (!K.om2 && (du || u > K.cho0)) K.om2 = u;
+      // dang tay đợi bạn tới; bạn nào sát bên rồi thì khoác vai luôn, không đứng giơ tay chắn mặt nhau
+      { P.forEach((q, i) => { const ga = ganNhat(q, P); if (ga > 1.25) { if (i === 0 || xa(q, K.sc.x, K.sc.z) < 2.2) the(q, 'rong', 8); else { tay(q, 1, 1, -0.18, 0.54, 0.10, 0, 7); tay(q, 0, 0); } return; } const a = K.goc[i]; let t = null, p = null, ta = 9, pa = 9; P.forEach((r, j) => { if (j === i) return; let d = goc(K.goc[j] - a); if (d > 0 && d < ta) { ta = d; t = r; } if (d < 0 && -d < pa) { pa = -d; p = r; } }); t = t || p; p = p || t; const f = a + pi, lx = Math.cos(f), lz = -Math.sin(f), T = (t.x - q.x) * lx + (t.z - q.z) * lz > 0 ? [t, p] : [p, t];
+        for (const b of [0, 1]) { if (xa(q, T[b].x, T[b].z) < 0.86) khoac(q, b, T[b]); else tay(q, b, 0); } });
+        if (K.om2 && u - K.om2 > 0.35 && !P.some(ban) && K.lan < 4) { K.lan++; P.forEach((q) => dien(q, 'mung_nhay', { t: 0.12, r: 1.35, ra: 0.80, vx: 0, vz: 0 })); } }
+      return K.om2 ? u - K.om2 > 3.0 : u > 6;
     },
     daptay(u) {
-      const s = K.sc, P = K.dong.slice(0, 4), n = P.length, G = [1.2, -1.2, 2.3, -2.3]; quay(s, K.H); let i = Math.floor((u - 0.7) / 0.62); thaTay(s);
-      P.forEach((q, k) => { const a = K.H + G[k], R = 1.02, x = s.x + Math.sin(a) * R, z = s.z + Math.cos(a) * R; if (k >= i - 1) { moveTo(q, x, z, 5); quay(q, toi(q, s)); } if (k > i) { thaTay(q); if (xa(q, x, z) < 1.6) tay(q, 1, 0.8, -0.22, 0.34, 0.22, 0, 8); } });
-      if (i >= 0 && i < n) { const q = P[i], w = (u - 0.7) / 0.62 - i; quay(s, toi(s, q)); if (w > 0.12 && w < 0.80) { const x = (s.x + q.x) / 2, z = (s.z + q.z) / 2, y = 1.34 * (S_(s).cao + S_(q).cao) / 2, m = 0.10 * (1 - sm((w - 0.12) / 0.26)); for (const [a, b] of [[s, q], [q, s]]) { const f = toi(a, b); tay(a, 1, 1, x - Math.sin(f) * (0.02 + m), y, z - Math.cos(f) * (0.02 + m), 1, 18); } if (w > 0.38 && K.vo !== i) { K.vo = i; Sound.touch(0.9); } } else thaTay(q); }
-      if (i >= n) { the(s, 'cao'); P.forEach((q) => { the(q, 'cao'); nhay(q, 1.2); }); } return u > 0.7 + 0.62 * n + 1.0;
+      const s = K.sc, P = nhomDoi(4), n = P.length, G = [1.2, -1.2, 2.3, -2.3]; quay(s, K.H); if (K.dh == null) K.dh = -0.4; const i = Math.floor(K.dh / 0.62); thaTay(s); if (K.dh < 0 && ganNhat(s, P) > 1.25) the(s, 'rong', 8);
+      let san = true; P.forEach((q, k) => { const a = K.H + G[k], R = 0.94, x = s.x + Math.sin(a) * R, z = s.z + Math.cos(a) * R; if (k >= i - 1) { const t = vaoCho(q, x, z, 5.2); if (k === Math.max(i, 0) && !t) san = false; quay(q, xa(q, x, z) < 1.4 ? toi(q, s) : null); } if (k > i) { thaTay(q); if (xa(q, x, z) < 1.6) tay(q, 1, 0.8, -0.22, 0.34, 0.22, 0, 8); } });
+      if (san || i >= n || u > 1.2 * (i + 2) + K.cho0) K.dh += STEP;          // bạn kế tiếp chạy tới chỗ rồi mới đập tay
+      if (i >= 0 && i < n) { const q = P[i], w = K.dh / 0.62 - i; quay(s, toi(s, q)); if (w > 0.12 && w < 0.80 && xa(q, s.x, s.z) < 1.3) { const x = (s.x + q.x) / 2, z = (s.z + q.z) / 2, y = 1.34 * (S_(s).cao + S_(q).cao) / 2, m = 0.10 * (1 - sm((w - 0.12) / 0.26)); for (const [a, b] of [[s, q], [q, s]]) { const f = toi(a, b); tay(a, 1, 1, x - Math.sin(f) * (0.02 + m), y, z - Math.cos(f) * (0.02 + m), 1, 18); } if (w > 0.38 && K.vo !== i) { K.vo = i; Sound.touch(0.9); } } else thaTay(q); }
+      if (i >= n) { the(s, 'cao'); P.forEach((q) => { the(q, 'cao'); nhay(q, 1.2); }); } return K.dh > 0.62 * n + 1.0;
     },
     cheothuyen(u) {
-      const P = [K.sc, ...K.dong.slice(0, 4)], d = K.sc.x > 0 ? -1 : 1, kc = 0.66; if (!K.C) K.C = { x: K.sc.x + d * (P.length - 1) * kc / 2, z: K.sc.z }; let du = true;
-      P.forEach((q, i) => { const x = K.C.x - d * i * kc, D = dg(q); if (!K.ng0) { moveTo(q, x, K.C.z, 4.6); if (xa(q, x, K.C.z) > 0.30) du = false; } if (xa(q, x, K.C.z) < 0.8) quay(q, d * pi / 2); if (K.ng0) { const v = u - K.ng0, f = (v - 0.5) * 2 * pi / 0.95; D.NGOI = v < 3.6 ? 1 : 0; D.v = 7; const s = S_(q); s.rx += (x - s.rx) * 0.08; s.rz += (K.C.z - s.rz) * 0.08; if (v > 0.5 && v < 3.6) { const k = Math.sin(f); D.GAP = 0.10 + 0.52 * k; D.v = 16; hai(q, 0.15, -0.10 - 0.06 * k, 0.28 + 0.12 * Math.sin(f + 0.5), 0, 18); } else { D.GAP = 0; if (v >= 3.6) thaTay(q); } } });
-      if (!K.ng0 && (du || u > 1.9)) K.ng0 = u; return (K.ng0 && u - K.ng0 > 4.1) || u > 7;
+      const P = [K.sc, ...nhomDoi(4)], d = K.sc.x > 0 ? -1 : 1, kc = 0.66; if (!K.C) K.C = { x: K.sc.x + d * (P.length - 1) * kc / 2, z: K.sc.z }; let du = true;
+      P.forEach((q, i) => { const x = K.C.x - d * i * kc, D = dg(q); if (!K.ng0) { if (!vaoCho(q, x, K.C.z)) du = false; if (i === 0) the(q, 'cao', 8); } if (xa(q, x, K.C.z) < 0.8) quay(q, d * pi / 2); if (K.ng0) { if (i === 0) thaTay(q); const v = u - K.ng0, f = (v - 0.5) * 2 * pi / 0.95; D.NGOI = v < 3.6 ? 1 : 0; D.v = 7; if (v > 0.5 && v < 3.6) { const k = Math.sin(f); D.GAP = 0.10 + 0.52 * k; D.v = 16; hai(q, 0.15, -0.10 - 0.06 * k, 0.28 + 0.12 * Math.sin(f + 0.5), 0, 18); } else { D.GAP = 0; if (v >= 3.6) thaTay(q); } } });
+      if (!K.ng0 && (du || u > K.cho0)) K.ng0 = u; return K.ng0 ? u - K.ng0 > 4.1 : u > 7;
     },
     doantau(u) {
-      const P = [K.sc, ...K.dong.slice(0, 5)], s = K.sc, L = K.vet || (K.vet = []), R = 2.3, kc = 0.62; if (K.h1 == null) { K.b1 = s.x > 0 ? -1 : 1; K.h1 = K.b1 * pi / 2; for (let i = 90; i >= 0; i--) L.push([s.x - Math.sin(K.h1) * i * 0.05, s.z - Math.cos(K.h1) * i * 0.05]); K.hd = K.h1; }
-      let du = true; const di = K.chay ? 2.6 * sm((u - K.chay) / 0.8) : 0; if (di > 0) { K.hd += di * STEP / R * -K.b1; s.dvx = Math.sin(K.hd) * di; s.dvz = Math.cos(K.hd) * di; } s.mtT = -1; if (!K.chay) quay(s, K.h1); else may(s).hm = null; const e = L[L.length - 1]; if (Math.hypot(e[0] - s.x, e[1] - s.z) > 0.04) L.push([s.x, s.z]); if (L.length > 500) L.shift();
-      P.forEach((q, i) => { if (i === 0) { const k = Math.sin(u * 9); tay(q, 1, 1, -0.20, 0.44 + 0.12 * k, 0.10, 0, 14); tay(q, 0, 1, 0.20, -0.05, 0.22, 0, 10); return; } let d = i * kc, k = L.length - 1; while (k > 0 && d > 0) { d -= Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1]); k--; } const g = xa(q, L[k][0], L[k][1]), tr = P[i - 1]; if (!K.chay) moveTo(q, L[k][0], L[k][1], 5.2); else { const k2 = Math.min(L.length - 1, k + 3), tx = L[k2][0] - L[Math.max(0, k2 - 6)][0], tz = L[k2][1] - L[Math.max(0, k2 - 6)][1], tl = Math.hypot(tx, tz) || 1; let vx = tx / tl * di + (L[k][0] - q.x) * 4.5, vz = tz / tl * di + (L[k][1] - q.z) * 4.5; const v = Math.hypot(vx, vz); if (v > 5) { vx *= 5 / v; vz *= 5 / v; } q.dvx = vx; q.dvz = vz; q.mtT = -1; } if (g > 0.45) du = false; if (g < 0.7) { may(q).hm = K.chay ? null : K.h1; for (const b of [0, 1]) { const v = vai(tr, b ? -1 : 1, -0.03); tay(q, b, 1, v[0], v[1], v[2], 1, 12); } } else thaTay(q); });
-      if (!K.chay && (du || u > 2.0)) K.chay = u; return K.chay && u - K.chay > 4.2;
+      const P = [K.sc, ...nhomDoi(5)], s = K.sc, L = K.vet || (K.vet = []), R = 2.3, kc = 0.50; if (K.h1 == null) { K.b1 = s.x > 0 ? -1 : 1; K.h1 = K.b1 * pi / 2; for (let i = 90; i >= 0; i--) L.push([s.x - Math.sin(K.h1) * i * 0.05, s.z - Math.cos(K.h1) * i * 0.05]); K.hd = K.h1; }
+      let du = true; const di = K.chay ? 2.2 * sm((u - K.chay) / 0.8) : 0; if (di > 0) { K.hd += di * STEP / R * -K.b1; s.dvx = Math.sin(K.hd) * di; s.dvz = Math.cos(K.hd) * di; } s.mtT = -1; if (!K.chay) quay(s, K.h1); else may(s).hm = null; const e = L[L.length - 1]; if (Math.hypot(e[0] - s.x, e[1] - s.z) > 0.04) L.push([s.x, s.z]); if (L.length > 500) L.shift();
+      P.forEach((q, i) => { if (i === 0) { const k = Math.sin(u * 9); tay(q, 1, 1, -0.20, 0.44 + 0.12 * k, 0.10, 0, 14); tay(q, 0, 1, 0.20, -0.05, 0.22, 0, 10); return; } let d = i * kc, k = L.length - 1; while (k > 0 && d > 0) { d -= Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1]); k--; } const g = xa(q, L[k][0], L[k][1]), tr = P[i - 1];
+        if (!K.chay) { if (!vaoCho(q, L[k][0], L[k][1], 5.2)) du = false; } else { const k2 = Math.min(L.length - 1, k + 3), tx = L[k2][0] - L[Math.max(0, k2 - 6)][0], tz = L[k2][1] - L[Math.max(0, k2 - 6)][1], tl = Math.hypot(tx, tz) || 1; let vx = tx / tl * di + (L[k][0] - q.x) * 4.5, vz = tz / tl * di + (L[k][1] - q.z) * 4.5; const v = Math.hypot(vx, vz); if (v > 5) { vx *= 5 / v; vz *= 5 / v; } q.dvx = vx; q.dvz = vz; q.mtT = -1; }
+        if (g < 0.7) { may(q).hm = K.chay ? null : K.h1; if (K.chay) dg(q).GAP = 0.10; for (const b of [0, 1]) { const v = vaiThat(tr, b), h = S_(tr).ry; if (g < 0.5) tay(q, b, 1, v[0] - Math.sin(h) * 0.05, v[1] + 0.05 * S_(tr).cao, v[2] - Math.cos(h) * 0.05, 1, 12); else tay(q, b, 0); } } else thaTay(q); });
+      if (!K.chay && (du || u > K.cho0)) K.chay = u; return K.chay ? u - K.chay > 4.2 : false;
     },
     nhacbong(u) {
-      const s = K.sc, P = K.dong.slice(0, 5); if (!K.nh) K.nh = P.slice(0, 3).sort((a, b) => S_(b).cao - S_(a).cao)[0]; const n = K.nh, x = s.x - Math.sin(K.H) * 0.27, z = s.z - Math.cos(K.H) * 0.27, D = dg(s), E = dg(n); quay(s, K.H); quay(n, K.H); if (!K.n0) moveTo(n, x, z, 4.6); if (!K.n0 && (xa(n, x, z) < 0.30 || u > 1.6)) K.n0 = u;
-      if (K.n0) { const v = u - K.n0, sn = S_(n); sn.rx += (x - sn.rx) * 0.10; sn.rz += (z - sn.rz) * 0.10; const len = v > 0.35 && v < 2.9; D.v = 6; D.NH = len ? 0.40 : 0; D.TREO = len ? 1 : 0; E.NH = v < 0.35 ? -0.16 : len ? 0.01 : 0; E.GAP = v < 0.35 ? 0.35 : len ? -0.16 : 0; const S = S_(s), c = Math.cos(S.ry), q = Math.sin(S.ry), y = 0.60 + D.nh; if (v < 2.95) for (const [b, m] of [[0, 1], [1, -1]]) tay(n, b, 1, S.rx + c * 0.085 * m + q * 0.10, y, S.rz - q * 0.085 * m + c * 0.10, 1, 14); else thaTay(n); if (v > 0.45) the(s, 'cao', 8); }
-      const CH = [[-1.15, 0.1], [1.15, 0.1], [-0.95, -0.95], [0.95, -0.95]]; P.filter((q) => q !== n).forEach((q, i) => { const c = CH[i]; if (ban(q)) return; moveTo(q, s.x + c[0], s.z + c[1], 4.6); if (xa(q, s.x + c[0], s.z + c[1]) < 0.4) { quay(q, toi(q, s)); if (K.n0 && u > K.n0 + 0.3 + i * 0.12) { the(q, 'cao'); nhay(q, 1.2 + i * 0.05); } } }); return (K.n0 && u - K.n0 > 3.5) || u > 6;
+      const s = K.sc, P = nhomDoi(5); if (!K.nh) K.nh = P.slice().sort((a, b) => S_(b).cao - S_(a).cao + 0.03 * (xa(b, s.x, s.z) > 5 ? -1 : 0) - 0.03 * (xa(a, s.x, s.z) > 5 ? -1 : 0))[0]; const n = K.nh, x = s.x - Math.sin(K.H) * 0.27, z = s.z - Math.cos(K.H) * 0.27, D = dg(s), E = dg(n); quay(s, K.H);
+      if (!K.n0) {
+        // bạn nhấc đang ở phía trước hoặc ngang hông thì vòng qua bên cạnh rồi mới vào sau lưng, không đi xuyên qua người ghi bàn
+        const c = Math.cos(K.H), m = Math.sin(K.H), dx = n.x - s.x, dz = n.z - s.z, ngang = dx * c - dz * m, truoc = dx * m + dz * c; K.sau = truoc < -0.16 && Math.abs(ngang) < 0.45; const ben = ngang >= 0 ? 1 : -1, t = K.sau ? vaoCho(n, x, z) : (vaoCho(n, s.x + c * ben * 0.62 * (truoc > -0.42 ? 1 : 0.2) - m * 0.48, s.z - m * ben * 0.62 * (truoc > -0.42 ? 1 : 0.2) - c * 0.48), false); if (xa(n, x, z) < 1) quay(n, K.H); if (ganNhat(s, P) > 1.25) the(s, 'rong', 8); else the(s, 'cao', 8); if (t) { K.n0 = u; thaTay(s); } else if (u > 5) { K.team = 'daptay'; K.tp = 0; return false; } }          // bạn nhấc đứng sát sau lưng rồi mới nhấc
+      if (K.n0) { quay(n, K.H); const v = u - K.n0, sn = S_(n); sn.rx += (x - sn.rx) * 0.10; sn.rz += (z - sn.rz) * 0.10; const len = v > 0.35 && v < 2.9; D.v = 6; D.NH = len ? 0.40 : 0; D.TREO = len ? 1 : 0; E.NH = v < 0.35 ? -0.16 : len ? 0.01 : 0; E.GAP = v < 0.35 ? 0.35 : len ? -0.16 : 0; const S = S_(s), c = Math.cos(S.ry), q = Math.sin(S.ry), y = 0.60 + D.nh; if (v < 2.95) for (const [b, m] of [[0, 1], [1, -1]]) tay(n, b, 1, S.rx + c * 0.085 * m + q * 0.10, y, S.rz - q * 0.085 * m + c * 0.10, 1, 14); else thaTay(n); if (v > 0.45) the(s, 'cao', 8); }
+      const CH = [[-1.15, 0.1], [1.15, 0.1], [-0.95, -0.95], [0.95, -0.95]]; P.filter((q) => q !== n).forEach((q, i) => { const c = CH[i]; if (ban(q)) return; moveTo(q, s.x + c[0], s.z + c[1], 5); if (xa(q, s.x + c[0], s.z + c[1]) < 0.5) { quay(q, toi(q, s)); if (K.n0 && u > K.n0 + 0.3 + i * 0.12) { the(q, 'cao'); nhay(q, 1.2 + i * 0.05); } } }); return K.n0 ? u - K.n0 > 3.5 : false;
     },
     hangngang(u) {
-      const P = [K.sc, ...K.dong.slice(0, 5)], n = P.length, kc = 0.76; if (!K.C) { const sx = P.slice().sort((a, b) => a.x - b.x), tb = clamp(K.sc.x, -HL + 3, HL - 3); K.C = new Map(sx.map((q, i) => [q, tb + (i - (n - 1) / 2) * kc])); K.hang = sx; K.Zh = K.sc.z - 0.2; } let du = true;
-      for (const q of P) { const x = K.C.get(q); if (!K.h0) { moveTo(q, x, K.Zh, 4.6); if (xa(q, x, K.Zh) > 0.30) du = false; } if (xa(q, x, K.Zh) < 1) quay(q, 0); } if (!K.h0 && (du || u > 2)) K.h0 = u;
-      if (K.h0) { const v = u - K.h0, g = (v > 0.55 && v < 1.35) || (v > 1.95 && v < 2.75) ? 1 : 0; K.hang.forEach((q, i) => { const D = dg(q); D.GAP = g * 1.0; D.v = 8; const s = S_(q); s.rx += (K.C.get(q) - s.rx) * 0.06; s.rz += (K.Zh - s.rz) * 0.06; for (const b of [0, 1]) { const r = K.hang[i + (b ? -1 : 1)], x = r ? (s.rx + S_(r).rx) / 2 : s.rx + (b ? -0.38 : 0.38); tay(q, b, v < 3.3 ? 1 : 0, x, g ? 0.62 : 1.48, s.rz + (g ? 0.34 : 0.10), 1, 9); } }); }
-      return (K.h0 && u - K.h0 > 3.6) || u > 7;
+      const P = [K.sc, ...nhomDoi(5)], n = P.length, kc = 0.64; if (!K.C) { const sx = P.slice().sort((a, b) => a.x - b.x), tb = clamp(K.sc.x, -HL + 3, HL - 3), i0 = sx.indexOf(K.sc); K.C = new Map(sx.map((q, i) => [q, clamp(tb, -HL + 3 + i0 * kc, HL - 3 - (n - 1 - i0) * kc) + (i - i0) * kc])); K.hang = sx; K.Zh = K.sc.z - 0.1; } let du = true;
+      for (const q of P) { const x = K.C.get(q); if (!K.h0) { if (!vaoCho(q, x, K.Zh)) du = false; if (q === K.sc) { if (ganNhat(q, P) > 1.25) the(q, 'rong', 8); else thaTay(q); } } if (xa(q, x, K.Zh) < 1) quay(q, 0); } if (!K.h0 && (du || u > K.cho0)) K.h0 = u;
+      if (K.h0) { const v = u - K.h0, g = (v > 0.75 && v < 1.55) || (v > 2.15 && v < 2.95) ? 1 : 0; K.hang.forEach((q, i) => { const D = dg(q); D.GAP = g * 0.95; D.v = 8; const s = S_(q); for (const b of [0, 1]) { const r = K.hang[i + (b ? -1 : 1)], A = vaiThat(q, b); if (!(v < 3.5)) { tay(q, b, 0); continue; } if (r && xa(q, r.x, r.z) < 1.1) { const B = vaiThat(r, 1 - b), k = Math.min(s.cao, S_(r).cao), tb = g ? Math.min(A[1], B[1]) - 0.33 * k : (A[1] + B[1]) / 2 + 0.30 * k; tay(q, b, 1, (A[0] + B[0]) / 2, tb, (A[2] + B[2]) / 2 + 0.05, 1, 9); } else tay(q, b, 1, A[0] + (b ? -0.20 : 0.20), A[1] + (g ? -0.33 : 0.33) * s.cao, A[2] + 0.06, 1, 9); } }); }          // nắm tay nhau giơ lên rồi cùng cúi chào
+      return K.h0 ? u - K.h0 > 3.8 : u > 7;
     },
   };
 
@@ -1476,7 +1516,7 @@ const MUNG = (() => {
     if (!K || K.pha !== 9) return; K.t += dt; if (K.hoa) { for (const p of allPlayers) { if (p.kid && !(p.offT > 0)) the(p, 'hong', 5); } return; } buon(dt, 99);
     teams[K.doi].players.forEach((p, i) => { if (!p.kid || p.offT > 0) return; const u = K.t - i * 0.17; if (u < 0.2) return; const k = Math.floor(u / 2.6 + i) % 4; quay(p, Math.atan2(clamp(p.x * 0.6, -6, 6) - p.x, FZ + 2 - p.z)); if (k === 0) { the(p, 'cao'); nhay(p, 1.2 + (i % 3) * 0.05); } else if (k === 1) { if (!ban(p)) dien(p, 'mung_mua', { t: 0, r: 1.2, vx: 0, vz: 0 }); const q = Math.sin(u * 7 + i); tay(p, 0, 1, 0.24, 0.20 + 0.34 * Math.max(0, q), 0.14, 0, 16); tay(p, 1, 1, -0.24, 0.20 + 0.34 * Math.max(0, -q), 0.14, 0, 16); } else if (k === 2) { the(p, 'troi', 8); nhay(p, 1.1); } else { tay(p, 1, 1, -0.10, 0.60, 0.12, 0, 14); tay(p, 0, 1, 0.22, 0.02, 0.20, 0, 14); nhay(p, 1.2); } });
   }
-  return { bat, tat, buoc, chon, cuoi, buocCuoi, boQua: xong, nghi, get on() { return !!K; }, get t() { return K ? K.t : 0; }, get pha() { return K ? K.pha : -1; }, get om() { return K ? K.om : null; }, get om2() { return !!K && K.pha === 2 && K.team !== 'daptay'; }, nhom(o) { if (!K || !K.sc) return false; let x = 0, z = 0, n = 0; for (const q of [K.sc, ...K.dong]) { if (xa(q, K.sc.x, K.sc.z) < 4.2 && q.kid) { x += q.x; z += q.z; n++; } } o.set(x / n, 0, z / n); return true; }, get K() { return K; }, SOLO, DOI, dat(solo, team) { if (K) { if (solo) K.solo = solo; if (team) K.team = team; K.boSolo = !solo && !!team; } } };
+  return { bat, tat, buoc, chon, cuoi, buocCuoi, boQua: xong, nghi, get on() { return !!K; }, get t() { return K ? K.t : 0; }, get pha() { return K ? K.pha : -1; }, get om() { return K ? K.om : null; }, get om2() { return !!K && K.pha === 2 && K.team !== 'daptay'; }, cach(a, c) { return K && K.nh && K.sau && ((a === K.nh && c === K.sc) || (c === K.nh && a === K.sc)) ? 0.20 : 0.42; }, nhom(o) { if (!K || !K.sc) return false; let x = 0, z = 0, n = 0; for (const q of [K.sc, ...K.dong]) { if (xa(q, K.sc.x, K.sc.z) < 4.2 && q.kid) { x += q.x; z += q.z; n++; } } o.set(x / n, 0, z / n); return true; }, get K() { return K; }, SOLO, DOI, dat(solo, team) { if (K) { if (solo) K.solo = solo; if (team) K.team = team; K.boSolo = !solo && !!team; } } };
 })();
 
 /* =====================================================================
@@ -3937,7 +3977,7 @@ function movePlayers(dt) {
   }
   for (let i = 0; i < allPlayers.length; i++) {
     for (let j = i + 1; j < allPlayers.length; j++) {
-      const a = allPlayers[i], c = allPlayers[j]; if (MUNG.om2 && a.team === c.team) continue;
+      const a = allPlayers[i], c = allPlayers[j]; if (MUNG.om2 && a.team === c.team) continue;          // (ăn mừng: khoảng cách do noi_dt.js giữ)
       const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz);
       if (d < 0.55 && d > 1e-4) {
         const push = (0.55 - d) / 2, nx = dx / d, nz = dz / d;
