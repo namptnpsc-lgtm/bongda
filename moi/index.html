@@ -210,6 +210,18 @@ kbd.dai{min-width:90px}
 .nutCham.sanSang{box-shadow:0 0 0 4px rgba(255,152,0,.95),0 0 20px 6px rgba(255,217,59,.75);animation:sanSang .45s ease-in-out infinite alternate}
 @keyframes sanSang{from{filter:brightness(1)}to{filter:brightness(1.4)}}
 .nutCham small{display:block;font-size:10px;font-weight:600;opacity:.92;margin-top:2px}
+/* ----- bộ 4 nút to (v34): SÚT ở góc, 3 nút còn lại xếp vòng cung quanh đó trong tầm ngón cái; 1 cm trên iPad ≈ 52 px ----- */
+#vungNut{position:fixed;right:0;bottom:0;width:calc(318px + env(safe-area-inset-right));height:calc(292px + env(safe-area-inset-bottom));touch-action:none;display:none}
+.nutGon #vungNut{display:block}
+.nutGon #nutTangToc,.nutGon #nutKhe{display:none}
+.nutGon #nutSut{right:calc(20px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:116px;height:116px;font-size:20px}
+.nutGon #nutChuyen{right:calc(154px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:98px;height:98px;font-size:15.5px}
+.nutGon #nutXoac{right:calc(140px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom));width:88px;height:88px;font-size:15px}
+.nutGon #nutLua{right:calc(32px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));width:88px;height:88px;font-size:15px}
+.nutGon #nutChuyen.khe{--m:196,110,8;box-shadow:0 0 0 4px #ffe45e,0 5px 16px rgba(0,0,0,.4)}
+.hinhNut{display:flex;flex-direction:column;align-items:center;gap:2px}.hinhNut svg{width:2.35em;height:2.35em;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}.hinhNut b{font-weight:800;line-height:1.02;max-width:4.7em}
+#nutLua .hinhNut svg{filter:none}
+#canDe.nhanh{box-shadow:0 0 0 5px rgba(255,160,20,.95),0 0 26px 8px rgba(255,180,40,.55),inset 0 0 0 9px rgba(255,200,90,.16)}#canDe.nhanh #canNum{background:radial-gradient(circle at 38% 30%,#fff3d6,#ffb02e 70%,#e07b00)}
 #thanhLuc{position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,44vw);height:18px;border-radius:9px;background:rgba(30,10,8,.6);box-shadow:0 0 0 2px #ffe9b8;overflow:hidden;pointer-events:none}
 #thanhLuc div{height:100%;width:0;background:linear-gradient(90deg,#57c46b,#ffd23f 55%,#e2231a)}
 #goiYPhim{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:10px;background:var(--nen);border-radius:9px;padding:5px 12px;font-size:13px;font-weight:600;pointer-events:none;opacity:.92}
@@ -217,6 +229,8 @@ kbd.dai{min-width:90px}
 @media (max-width:640px){#huongDa{top:calc(96px + env(safe-area-inset-top));font-size:13px}#hud{font-size:14px}#hud .ten{max-width:23vw}#hiep .dai{display:none}#hiep .ngan{display:inline}.nutGoc{top:calc(52px + env(safe-area-inset-top));width:40px;height:40px;font-size:18px}#nutLoa{right:calc(56px + env(safe-area-inset-right))}#nutToanMan{right:calc(102px + env(safe-area-inset-right))}#xoayNgang{top:calc(100px + env(safe-area-inset-top))!important}#nutSut{right:calc(18px + env(safe-area-inset-right));width:94px;height:94px}#nutChuyen{right:calc(120px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:74px;height:74px}#nutXoac{right:calc(114px + env(safe-area-inset-right));bottom:calc(102px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:14px}#nutKhe{right:calc(190px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:13px}#nutTangToc{right:calc(24px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom));width:62px;height:62px}#nutLua{right:calc(98px + env(safe-area-inset-right));bottom:calc(174px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:14px}}
 @media (max-width:760px) and (orientation:portrait){#menu{align-items:flex-end}#menu .the{width:100%;height:74%}}
 @media (max-height:520px){#menu .the{width:min(560px,62vw)}.dau{padding:7px 54px 5px}.dau h1{font-size:25px}.dau .ph{display:inline;font-size:17px}.dau .phu{display:none}.the3 button{padding:5px 4px 6px;font-size:13px}.to{padding:6px 14px 4px}.chan{padding:4px 12px 9px}.chan .hangNut,.chan{gap:8px}.chan{display:grid;grid-template-columns:1.2fr 1.6fr}.chan .nutLon{margin-top:4px;padding:8px 4px;font-size:13.5px}#nutBatDau{font-size:20px}.canh button{height:62px}.trong{padding:12px 18px}.the h2{font-size:24px;margin:0 0 2px}.hang{margin:5px 0}.nutLon{font-size:16px;padding:9px;margin-top:8px}#hdNoiDung{font-size:14px}#hdNoiDung svg{max-height:40vh;width:auto;max-width:100%;margin:2px auto 6px}}
+
+@media (max-height:520px),(max-width:640px){.nutGon #vungNut{width:calc(268px + env(safe-area-inset-right));height:calc(244px + env(safe-area-inset-bottom))}.nutGon #nutSut{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:98px;height:98px;font-size:17px}.nutGon #nutChuyen{right:calc(128px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:13.5px}.nutGon #nutXoac{right:calc(118px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));width:74px;height:74px;font-size:13px}.nutGon #nutLua{right:calc(26px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom));width:74px;height:74px;font-size:13px}}
 
 /* ---------- Màn hình tải ---------- */
 #tai{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(70% 70% at 50% 42%,#b3171c,#6a0b0f 62%,#3b0608);color:#ffe9b8;text-align:center;padding:20px;transition:opacity .5s}
@@ -265,6 +279,7 @@ kbd.dai{min-width:90px}
 <div id="dieuKhien" class="an">
   <div id="vungCan"></div>
   <div id="canDe"><div id="canNum"></div></div>
+  <div id="vungNut"></div>
   <div class="nutCham" id="nutTangToc">NHANH</div>
   <div class="nutCham" id="nutXoac"><div>XOẠC<small>lao người</small></div></div>
   <div class="nutCham an" id="nutKhe"><div>KHE<small>giữ = xa</small></div></div>
@@ -302,6 +317,7 @@ kbd.dai{min-width:90px}
       <div class="hang"><label for="tenKhach">Đội bạn</label><input type="text" id="tenKhach" maxlength="16"></div>
     </div>
     <div class="to an" id="to-khac">
+      <div class="hang"><label>Nút bấm</label><div class="chonNhom" id="chonNut"></div></div>
       <div class="hang"><label>Máy quay</label><div class="chonNhom" id="chonMay"></div></div>
       <div class="hang"><label>Đồ hoạ</label><div class="chonNhom" id="chonDoHoa"></div></div>
       <button id="nutToanMan2" class="an"></button>
@@ -376,7 +392,7 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=287d1d56f3"></script>
+<script src="nao.js?v=d01977d0c6"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),

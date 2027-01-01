@@ -903,23 +903,27 @@ const DT = (() => {
   const tmBan = (p) => !!(on && p && p.may && p.may.S.act && p.may.S.act.tm);
   const bongTay = (T, o) => { if (T > (DB.n - 2) / 60) return false; bongTuDo(T, o); o.y += QB - BALL_R; return true; };
   // bóng có bay vào giữa 2 cột không: sau T giây qua vạch cầu môn ở chỗ (z, y)
-  function vaoGon(p) { const h = -p.t.dir; for (let i = 1; i < DB.n; i++) if (DB.x[i] * h >= HL) { const z = DB.z[i], y = DB.y[i]; return Math.abs(z) < GOAL_HW + 0.15 && y < GOAL_H + 0.1 ? { T: i / 60, z, y } : null; } return null; }
+  function vaoGon(p) {
+    const h = -p.t.dir, n = DB.n; if (n < 2) return null; let i = 1; while (i < n && DB.x[i] * h < HL) i++; const k = Math.min(i, n - 1), vx = (DB.x[k] - DB.x[k - 1]) * 60 * h; if (i >= n && (vx < 4 || DB.x[k] * h < HL - 1.2)) return null;              // đường bóng tính sẵn dừng ngay trước vạch: nối dài nốt đoạn cuối
+    const d = (HL - DB.x[k] * h) / (vx || 1), z = DB.z[k] + (DB.z[k] - DB.z[k - 1]) * 60 * d, y = DB.y[k] + (DB.y[k] - DB.y[k - 1]) * 60 * d; return Math.abs(z) < GOAL_HW + 0.15 && y < GOAL_H + 0.1 ? { T: k / 60 + d, z, y: Math.max(0.12, y) } : null;
+  }
   function keHoachTM(p, s) {
-    const S = s.S, b = ball; if (S.act || b.owner || b.inGoal || !DB.n || DB.n < 8 || gt < (p.noTouchUntil || 0) || gt < (s.tmCho || 0) || b.handBan === p.team || b.dropBy === p) return false;
+    const S = s.S, b = ball; if (S.act || b.owner || b.inGoal || !DB.n || DB.n < 3 || gt < (p.noTouchUntil || 0) || gt < (s.tmCho || 0) || b.handBan === p.team || b.dropBy === p) return false;
     const sp = Math.hypot(b.vx, b.vz), doi = b.kickTeam !== p.team, sut = doi && sp >= 8.5; if (penDive && penDive.gk === p) return phatDen(p, s);
     const vg = sut ? vaoGon(p) : null, sau = gt - (b.kickAt || 0), phan = p.t.ai.gkReact ?? 0.22;
     // sút quá gần, quá căng: chưa kịp phản xạ thì bóng đã qua. Thủ môn thật vẫn đổ người theo, chỉ là muộn
     if (vg && sau + vg.T < phan + 0.16 && sau >= Math.min(phan, (sau + vg.T) * 0.5)) { const h = Math.sign(b.vx) * (HL - 0.15), dx = h - S.rx, dz = vg.z - S.rz, d = Math.hypot(dx, dz) || 1, k = d > 1.42 ? 1.42 / d : 1, k2 = M.chonTay(S, { ds: Math.abs(dz) < 0.4 ? BAT.concat(BAY) : BAY, T0: 0.16, T1: 0.42, rMax: 1.6, bong: (T, o) => { o.x = S.rx + dx * k; o.y = kep(vg.y, 0.16, 1.55); o.z = S.rz + dz * k; o.vx = b.vx; o.vy = b.vy; o.vz = b.vz; return true; } }); if (k2) { batBong(p, s, k2, sut, sp, 0); return true; } }
-    if (sut && sau < phan) return false;
+    if (DB.n < 8 || (sut && sau < phan)) return false;
     let gan = 9; for (let i = 2; i < DB.n; i += 3) gan = Math.min(gan, Math.hypot(DB.x[i] - S.rx, DB.z[i] - S.rz)); if (gan > (sut ? 2.7 : 1.5) && !vg) return false;
-    const T1 = Math.min(0.95, (DB.n - 2) / 60), X = HL - 0.02, kq = M.chonTay(S, { ds: sut ? BAT.concat(BAY) : BAT, T0: 0.1, T1, rMax: sut ? 1.5 : 1.3, bong: (T, o) => bongTay(T, o) && Math.abs(o.x) < X && inPenArea(o.x, o.z, p.team), phat: (d) => (d.loai === 'bay' ? 0.9 : d.t === 'tm_bat_chay' ? 0.6 : 0) });
+    const T1 = Math.min(0.95, (DB.n - 2) / 60), X = HL - 0.02, kq = M.chonTay(S, { ds: sut ? BAT.concat(BAY) : BAT, T0: 0.1, T1, rMax: sut ? 1.5 : 1.3, bong: (T, o) => bongTay(T, o) && Math.abs(o.x) < X && inPenArea(o.x, o.z, p.team), phat: (d, T) => (d.loai === 'bay' ? 0.9 : d.t === 'tm_bat_chay' ? 0.6 : 0) + (sp < 2.5 ? T * 4 : 0) });
     if (!kq || kq.gia > (sut ? 40 : 8)) {
       // bóng vào lưới mà với không tới: thủ môn thật vẫn đổ người hết tầm về phía bóng chứ không đứng nhìn
       if (vg && vg.T < 0.56 && vg.T > 0.10) { const voi = (T, o) => { if (!bongTay(T, o)) return false; const dx = o.x - S.rx, dz = o.z - S.rz, d = Math.hypot(dx, dz), k = d > 1.42 ? 1.42 / d : 1; o.x = S.rx + dx * k; o.z = S.rz + dz * k; o.y = kep(o.y, 0.16, 1.55); return Math.abs(o.x) < X; }, k2 = M.chonTay(S, { ds: BAY, T0: 0.1, T1: Math.min(T1, vg.T + 0.06), rMax: 1.6, bong: voi, phat: () => 0 }); if (k2) { batBong(p, s, k2, sut, sp, 0); return true; } }
       s.tmCho = gt + 0.045; return false;
     }
-    if (kq.cho > 0.02) { s.tmCho = gt + Math.min(0.08, kq.cho * 0.5); return true; }
-    batBong(p, s, kq, sut, sp); return true;
+    const cham = sp < 2.5; if (kq.cho > 0.02 && !cham) { s.tmCho = gt + Math.min(0.08, kq.cho * 0.5); return true; }
+    let kn = kq; if (cham && kq.cho > 0.02) { const T = Math.max(0.1, kq.T - kq.cho); kn = M.chonTay(S, { ds: BAT, T0: T, T1: T, rMax: 1.3, bong: (u, o) => bongTay(u, o) && Math.abs(o.x) < X && inPenArea(o.x, o.z, p.team) }) || kq; }
+    batBong(p, s, kn, sut, sp, cham && !sut ? 1 : null); return true;
   }
   function batBong(p, s, kq, sut, sp, ep) {
     const S = s.S, b = ball, L = p.t.ai; let ch = 0.97, edge = 0; STAT.att += sut ? 1 : 0;
@@ -945,8 +949,9 @@ const DT = (() => {
   }
   // lao ra ôm bóng ngay chân đối phương
   function laoOm(q, o) {
-    const s = T_(q), S = s.S, b = ball; if (S.act || !S.d || !dung(q)) return false; const kq = M.chonTay(S, { ds: ['tm_om_thap', 'tm_hot', 'tm_do', 'tm_do2'], T0: 0.13, T1: 0.5, rMax: 1.5, bong: (T, z) => { bongRe(T, z); z.y = QB; return inPenArea(z.x, z.z, q.team); } }); if (!kq || kq.gia > 12 || kq.cho > 0.05) return false;
-    const A = dien(q, kq.d.t, { g: kq.g, t: kq.t, r: kq.r, tc: kq.j, tx: kq.tx, tz: kq.tz, y: kq.y, voi: { x: kq.bx, y: kq.by, z: kq.bz, tay: 3, m: 1 }, kq: 'bat', tm: true, nam: kq.d.loai === 'bay', cham: (S_, du) => { const c = ball.owner; if (state !== 'play' || (c && (c.team === q.team || gt < c.protectUntil))) return; if (Math.hypot(ball.x - A.voi.x, ball.z - A.voi.z) > 0.5 || ball.y > 0.7 || !gkHands(q)) return; if (Math.random() < 0.92) { if (c) { c.noTouchUntil = gt + 0.7; } giveBall(q, true); S.om = S.om0 = 1; if (!demo && q.team === 0) gkHoldStart(q, 'gkh'); if (!demo) Sound.touch(0.9); } } }); return true;
+    const s = T_(q), S = s.S, b = ball; if (S.act || !S.d || !dung(q)) return false; const bong = (T, z) => { bongRe(T, z); z.y = QB; return inPenArea(z.x, z.z, q.team); }, DS = ['tm_om_thap', 'tm_hot', 'tm_do', 'tm_do2']; let kq = M.chonTay(S, { ds: DS, T0: 0.13, T1: 0.5, rMax: 1.5, bong, phat: (d, T) => T * 3 });
+    if (kq && kq.cho > 0.03) { const T = Math.max(0.13, kq.T - kq.cho); kq = M.chonTay(S, { ds: DS, T0: T, T1: T, rMax: 1.5, bong }); } if (!kq || kq.gia > 13 || kq.cho > 0.12) return false;
+    const A = dien(q, kq.d.t, { g: kq.g, t: kq.t, r: kq.r, tc: kq.j, tx: kq.tx, tz: kq.tz, y: kq.y, voi: { x: kq.bx, y: kq.by, z: kq.bz, tay: 3, m: 1 }, kq: 'bat', tm: true, nam: kq.d.loai === 'bay', cham: (S_, du) => { const c = ball.owner; if (state !== 'play' || (c && (c.team === q.team || !gkDuocVao(c)))) return; if (Math.hypot(ball.x - A.voi.x, ball.z - A.voi.z) > 0.5 || ball.y > 0.7 || !gkHands(q)) return; if (Math.random() < kep((q.t.ai.gkSave ?? 0.85) + 0.10, 0.74, 0.95)) { if (c) { c.noTouchUntil = gt + 0.7; } giveBall(q, true); S.om = S.om0 = 1; if (!demo && q.team === 0) gkHoldStart(q, 'gkh'); if (!demo) Sound.touch(0.9); } } }); return true;
   }
   // tay: với bóng, ôm bóng, dáng ôm bóng khi đứng và đi lại
   function dieuTay(p, s, dt) {
@@ -1549,7 +1554,7 @@ const TRAITS = ['bắt bóng giỏi', 'cướp bóng giỏi', 'chạy nhanh', 'c
 // Kho tên ngẫu nhiên cho đội bạn (tách tên bạn nam / bạn nữ để khớp kiểu tóc)
 const BOY_NAMES = ['Tuấn', 'Hùng', 'Long', 'Phúc', 'Quân', 'Huy', 'Duy', 'Thành', 'Vinh', 'Hoàng', 'Lâm', 'Khang', 'Kiên', 'Tùng', 'Đạt', 'Trung', 'Sơn', 'Hiếu', 'Bình', 'Phong'];
 const GIRL_NAMES = ['Linh', 'Mai', 'Ngọc', 'Vy', 'Hà', 'Trang', 'Thư', 'Chi', 'Nhi', 'My', 'Hân', 'Anh'];
-const settings = { home: 'Đội Times', away: 'Đội Bạn', kit: 'blue', level: 'easy', minutes: 5, hints: true, autoRun: true, intro: true, seenGuide: false, fouls: true, gfx: 'auto', may: 'vua', replay: true, names: DEFAULT_NAMES.slice(), girls: DEFAULT_NAMES.map(() => false),
+const settings = { home: 'Đội Times', away: 'Đội Bạn', kit: 'blue', level: 'easy', minutes: 5, hints: true, autoRun: true, intro: true, seenGuide: false, fouls: true, gfx: 'auto', may: 'vua', nut: 'gon', replay: true, names: DEFAULT_NAMES.slice(), girls: DEFAULT_NAMES.map(() => false),
   mode: 'f5', form7: '2-3-1', style: 'bal' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('bongda_times_school') || '{}')); } catch (e) { /* trình duyệt chặn bộ nhớ: dùng mặc định */ }
 if (!Array.isArray(settings.names) || settings.names.length < 5) settings.names = DEFAULT_NAMES.slice();
@@ -2924,6 +2929,8 @@ function vaoBong(q, o) {
   }
   return false;
 }
+// Người vừa nhận bóng được yên 0,8 giây mới bị tranh. Riêng thủ môn trong vòng cấm nhà chỉ phải chờ 0,25 giây: bóng ngay trước mặt mà đứng nhìn thì không giống thật
+const gkDuocVao = (c) => gt >= c.protectUntil || (c.protectUntil - gt < 0.55 && !(c.setUntil > gt) && !c.trick);
 // Ai đang có bóng? – tranh chấp, nhận bóng, cản phá
 function checkPossession() {
   const b = ball;
@@ -2931,9 +2938,9 @@ function checkPossession() {
   if (b.inGoal) return;
   if (b.owner) {
     const o = b.owner;
-    if (gt < o.protectUntil) return;
+    const yen = gt < o.protectUntil; if (yen && !(DT.on && gkDuocVao(o))) return;
     for (const q of teams[1 - o.team].players) {
-      if (gt < q.noTouchUntil) continue;
+      if (gt < q.noTouchUntil || (yen && !(q.isGK && gkHands(q)))) continue;
       if (Math.hypot(q.x - b.x, q.z - b.z) > (DT.on ? (q.isGK ? 1.9 : 1.15) : 1.0)) continue;
       // Mỗi lần áp sát, hậu vệ được vào bóng 1 lần (rồi nghỉ 0,8 s). Xác suất cướp được tùy mức độ.
       // Cầu thủ con đang điều khiển chỉ có cơ hội nhỏ khi đứng sát; muốn chắc ăn thì bấm CƯỚP hoặc XOẠC.
@@ -3620,7 +3627,16 @@ function movePlayers(dt) {
 /* =====================================================================
    8. ĐIỀU KHIỂN CỦA NGƯỜI CHƠI
    ===================================================================== */
-const input = { aimZ: 0, shootAt: -9, kx: 0, kz: 0, jx: 0, jz: 0, joy: false, mx: 0, mz: 0, m: 0, sprint: false, touchSprint: false, charging: false, charge: 0, pCharging: null, pCharge: 0 };
+/* ---------- BỘ 4 NÚT TO (v34) ----------
+   Vì sao đổi: bộ cũ có bóng là hiện 6 nút, nút NHANH phải giữ bằng đúng ngón cái dùng để SÚT, CHUYỀN nên đang chạy nhanh muốn chuyền thì phải nhả tay.
+   Nay: kéo cần ra ngoài vòng tròn = chạy nhanh (bỏ nút NHANH); nhấn CHUYỀN = chuyền vào chân, giữ CHUYỀN = chọc khe (bỏ nút KHE).
+   Bộ 6 nút cũ vẫn chọn lại được trong Tuỳ chọn (settings.nut = 'du'). */
+const nutGon = () => settings.nut !== 'du', KHE_TU = 0.43;          // giữ CHUYỀN quá 0,3 giây (0,43 thanh lực) thì thành chọc khe
+const giuKhe = () => nutGon() && input.pCharging === 'pass' && input.pCharge >= KHE_TU && !!controlled && ball.owner === controlled && !(controlled.setUntil > gt) && !(controlled.isGK && ball.hands);
+// CHỐNG BẤM NHẦM: đang bấm CƯỚP, ĐỔI NGƯỜI, XOẠC liên tiếp mà vừa giành được bóng thì cùng chỗ đó đã thành SÚT, CHUYỀN, BỔNG → bỏ qua lần bấm đến quá sát
+const BAM = { sut: -9, chuyen: -9, bong: -9 };
+function bamNham(k) { if (ball.owner !== controlled && !incomingBall(controlled)) { BAM[k] = gt; return false; } return gt - BAM[k] < 0.45; }
+const input = { sprintJoy: false, aimZ: 0, shootAt: -9, kx: 0, kz: 0, jx: 0, jz: 0, joy: false, mx: 0, mz: 0, m: 0, sprint: false, touchSprint: false, charging: false, charge: 0, pCharging: null, pCharge: 0 };
 const keys = {};
 
 function setControlled(p) {
@@ -3654,7 +3670,7 @@ function manualSwitch() {
 function updateHuman(p, dt) {
   input.kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
   input.kz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
-  input.sprint = !!(keys.ShiftLeft || keys.ShiftRight || input.touchSprint);
+  input.sprint = !!(keys.ShiftLeft || keys.ShiftRight || input.touchSprint || input.sprintJoy);
   // Camera nhìn từ phía khán đài gần nên: cần đẩy lên = chạy vào sâu sân (z âm), sang phải = x dương
   let mx = input.joy ? input.jx : input.kx, mz = input.joy ? input.jz : input.kz;
   let m = Math.hypot(mx, mz);
@@ -4373,7 +4389,7 @@ function humanSetKick(p, kind, w = 0) {
 
 const canAct = () => !(demo || state !== 'play' || paused || !controlled || (pso && ball.owner !== controlled));
 function shootDown() {
-  if (!canAct() || DT.choDa(controlled)) return;
+  if (!canAct() || DT.choDa(controlled) || bamNham('sut')) return;
   if (isThrowIn(controlled)) return;        // ném biên: không có nút SÚT
   if (gkHandsCtl(controlled)) { if (gkCanPunt(controlled)) passHold('punt'); return; }   // (v19c) thủ môn cầm bóng: SÚT = PHÁT BÓNG
   input.shootAt = gt;                       // dùng cho đánh đầu: bấm SÚT khi bóng bổng bay tới
@@ -4555,7 +4571,7 @@ function passHold(kind) {
 // Thả nút: đá với lực đã lấy (đang giữ nút khác hoặc đã mất bóng thì thôi). Bóng chết thì đá theo mũi tên
 function passRelease(kind) {
   if (input.pCharging !== kind) return;
-  const w = Math.min(1, input.pCharge); input.pCharging = null;
+  const khe = kind === 'pass' && giuKhe(); let w = Math.min(1, input.pCharge); if (khe) { kind = 'through'; w = clamp((w - KHE_TU) / (1 - KHE_TU), 0, 1); } else if (kind === 'pass' && nutGon() && controlled && !(controlled.setUntil > gt) && !(controlled.isGK && ball.hands)) w = clamp(w / KHE_TU, 0, 1) * 0.55; input.pCharging = null;
   const c = controlled;
   if (!c || ball.owner !== c || state !== 'play' || paused) return;
   if (gkHandsCtl(c)) { gkRelease(c, kind, w); return; }                 // (v19c) thủ môn cầm bóng: NÉM / NÉM XA / PHÁT BÓNG
@@ -4565,7 +4581,7 @@ function passRelease(kind) {
   else humanThrough(c, w);
 }
 function passDown() {
-  if (!canAct()) return;
+  if (!canAct() || bamNham('chuyen')) return;
   const c = controlled;
   if (ball.owner === c) passHold('pass');
   else if (incomingBall(c)) arm('pass');    // bóng đang tới: đặt lệnh chuyền 1 chạm
@@ -4573,7 +4589,7 @@ function passDown() {
 }
 function passUp() { passRelease('pass'); }
 function lobDown() {
-  if (!canAct()) return;
+  if (!canAct() || bamNham('bong')) return;
   const c = controlled;
   if (ball.owner === c) passHold('lob');
   else if (!incomingBall(c)) slideTackle(c);   // không có bóng: nút BỔNG thành nút XOẠC (bóng đang bay tới mình thì không xoạc)
@@ -4625,6 +4641,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.ch
   let id = null, cx = 0, cy = 0;
   const upd = (e) => {
     let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy);
+    const nh = nutGon() && d > JR * (input.sprintJoy ? 1.12 : 1.30); if (nh !== input.sprintJoy) { input.sprintJoy = nh; base.classList.toggle('nhanh', nh); }          // ngón tay ra ngoài vòng tròn: chạy nhanh
     if (d > JR) { dx *= JR / d; dy *= JR / d; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
     input.jx = dx / JR; input.jz = dy / JR; input.joy = true;
@@ -4632,7 +4649,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.ch
   // (v19e) Nhả cần về giữa – dùng chung cho mọi cách kết thúc một lần chạm
   const release = () => {
     if (id !== null) { try { zone.releasePointerCapture(id); } catch (err) { /* bỏ qua */ } }
-    id = null; input.joy = false; input.jx = input.jz = 0;
+    id = null; input.joy = false; input.jx = input.jz = 0; input.sprintJoy = false; base.classList.remove('nhanh');
     base.classList.remove('hien'); knob.style.transform = 'translate(0,0)';
   };
   zone.addEventListener('pointerdown', (e) => {
@@ -4661,6 +4678,11 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.ch
   bind($('nutKhe'), throughDown, throughUp);
   bind($('nutLua'), trickDown);
   bind($('nutTangToc'), () => { input.touchSprint = true; }, () => { input.touchSprint = false; });
+  // VÙNG ĐỆM quanh cụm nút: ngón tay trẻ hay chạm lệch ra mép; chạm vào khe giữa các nút hoặc sát ngoài mép thì tính cho nút gần nhất (trong vòng 6 mm)
+  $('vungNut').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); let tot = 32, el = null; for (const q of document.querySelectorAll('#dieuKhien .nutCham')) { const r = q.getBoundingClientRect(); if (!r.width) continue; const d = Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) - r.width / 2; if (d < tot) { tot = d; el = q; } }
+    if (el) el.dispatchEvent(new PointerEvent('pointerdown', { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, bubbles: false, cancelable: true, pointerType: e.pointerType, isPrimary: e.isPrimary }));
+  });
   // (v19e) Lưới an toàn: không còn ngón nào trên màn hình → nhả cần và nhả mọi nút còn giữ (coi như ngón đã nhấc).
   // Sự kiện chạm (touch) được gửi sau sự kiện con trỏ (pointer) của cùng lần nhấc ngón, nên khi mọi thứ bình thường
   // cần và nút đã tự nhả trước, đoạn này không làm gì thêm
@@ -5606,11 +5628,12 @@ function mayPhatLai(R, d, bx, by, bz) {
     const p = R.da.p, K = p.kid.root.position;
     if (cat) {                                          // chọn chỗ đặt máy: vuông góc hướng sút, hơi chếch phía trước
       const t = R.da.t; bongLuc(R.bt, t, _ru); bongLuc(R.bt, t + 0.12, _rw); let ux = _rw.x - _ru.x, uz = _rw.z - _ru.z, l = Math.hypot(ux, uz); if (l < 0.3) { ux = s * HL - _ru.x; uz = -_ru.z; l = Math.hypot(ux, uz) || 1; } ux /= l; uz /= l; let tot = 1e9;
-      const F = R.clip.reduce((a, f) => (Math.abs(f.t - t) < Math.abs(a.t - t) ? f : a), R.clip[0]), toi = F.ng.indexOf(p), x0 = F.r[toi * RN], z0 = F.r[toi * RN + 2];
+      const luc = (u) => R.clip.reduce((a, f) => (Math.abs(f.t - u) < Math.abs(a.t - u) ? f : a), R.clip[0]), F = luc(t), MA = [-0.5, -0.38, -0.26, -0.14, 0, 0.14, 0.28].map((d) => luc(Math.min(R.t2, Math.max(R.t1, t + d)))), toi = F.ng.indexOf(p), x0 = F.r[toi * RN], z0 = F.r[toi * RN + 2];
       for (const bn of [1, -1]) for (const tr of [0.9, 0.2, 1.9]) for (const xa of [3.5, 2.8]) {
         const cx = x0 - uz * bn * xa + ux * tr, cz = z0 + ux * bn * xa + uz * tr; let g = (R.da.b == null ? 0 : (bn > 0) === (R.da.b > 0) ? 0 : 0.5) + (tr === 0.9 ? 0 : 0.35) + (xa > 3 ? 0 : 0.3);
         if (Math.abs(cx) > FX - 0.35 || Math.abs(cz) > FZ - 0.3) g += 6; if (Math.abs(cx) > HL - 0.4 && Math.abs(cz) < GOAL_HW + 0.5) g += 6;
-        F.ng.forEach((q, i) => { if (i === toi) return; const qx = F.r[i * RN], qz = F.r[i * RN + 2], k = clamp(((qx - cx) * (x0 - cx) + (qz - cz) * (z0 - cz)) / ((x0 - cx) ** 2 + (z0 - cz) ** 2), 0, 1), h = Math.hypot(qx - cx - (x0 - cx) * k, qz - cz - (z0 - cz) * k); if (h < 0.75) g += (0.75 - h) * 3 * (1.3 - k); });
+        // xét cả đoạn quay chậm chứ không chỉ lúc chạm bóng: không ai được chạy ngang qua trước ống kính
+        for (const G of MA) { const o = G.ng.indexOf(p), kx = G.r[o * RN], kz = G.r[o * RN + 2]; G.ng.forEach((q, i) => { if (i === o) return; const qx = G.r[i * RN], qz = G.r[i * RN + 2], gan = Math.hypot(qx - cx, qz - cz); if (gan < 1.5) g += (1.5 - gan) * 3; const k = clamp(((qx - cx) * (kx - cx) + (qz - cz) * (kz - cz)) / ((kx - cx) ** 2 + (kz - cz) ** 2), 0, 1), h = Math.hypot(qx - cx - (kx - cx) * k, qz - cz - (kz - cz) * k); if (k > 0 && h < 0.75) g += (0.75 - h) * (1.3 - k) * 1.2; }); }
         if (g < tot) { tot = g; R.cx = cx; R.cz = cz; }
       }
     }
@@ -6311,6 +6334,28 @@ function setBanner(type, left) {
       : (T ? 'Kéo cần xoay <b>mũi tên</b>, rồi bấm <b>CHUYỀN</b> hoặc <b>BỔNG</b>' : `${arrows} xoay mũi tên · ${K('K')} chuyền · ${K('J')} bổng`);
   return `<b class="loai">${SP_LABEL[type] || ''}</b><span>${how}</span><b class="dem">${left}</b>`;
 }
+// hình vẽ trên nút: nhìn hình là hiểu, không phải dừng lại đọc chữ
+const HINH_NUT = {
+  sut: '<path d="M2.5 19.500V5h19v14.500M2.5 9.500h19M7.3 5v14.500M16.7 5v14.5" opacity=".55"/><circle cx="12" cy="15" r="4.3" fill="currentColor" stroke="none"/>',
+  chuyen: '<circle cx="4.8" cy="12" r="3.3" fill="currentColor" stroke="none"/><path d="M10.5 12h10M16 7l5 5-5 5"/>',
+  khe: '<circle cx="11" cy="4.2" r="2.7" fill="currentColor" stroke="none"/><circle cx="11" cy="19.8" r="2.7" fill="currentColor" stroke="none"/><path d="M2 12h18.500M15.5 7.200l5 4.8-5 4.8"/>',
+  bong: '<circle cx="4.5" cy="18.5" r="3.2" fill="currentColor" stroke="none"/><path d="M6 12.500C8 4 17 3 20 13.500M14.9 11l5.2 2.8 1.9-5.6"/>',
+  lua: '<circle cx="12.5" cy="12" r="2.7" fill="currentColor" stroke="none"/><path d="M4 21c0-8 3-7.5 4-12 .8-4 3.5-6 6.5-5.5 4 .7 5 4.5 5 9M15 9.800l4.5 3.2 3-4.6"/>',
+  cuop: '<path d="M2.5 4h6.500l2.5 6 5.5 2c2 .7 2.8 2 2.8 4H2.500z" fill="currentColor" stroke="none"/><circle cx="20" cy="7" r="3" fill="currentColor" stroke="none"/><path d="M2.5 19.800h15"/>',
+  xoac: '<path d="M8 5h5.500l2.5 5.5 4.5 1.800c1.4.6 2 1.6 2 3.200H8z" fill="currentColor" stroke="none"/><path d="M1.5 7.500H5M1.5 12H5M4 19.800h18.5"/>',
+  doi: '<circle cx="7" cy="6.5" r="3.1" fill="currentColor" stroke="none"/><path d="M1.8 18.500c0-4.5 2-6.5 5.2-6.500s5.2 2 5.2 6.500z" fill="currentColor" stroke="none"/><path d="M14.5 7h7M18.5 3.800L21.7 7l-3.2 3.200M21.5 16h-7M17.5 12.800L14.3 16l3.2 3.2"/>',
+  dau: '<circle cx="9" cy="13" r="4.6" fill="currentColor" stroke="none"/><path d="M2 22.500c.6-3.2 3.2-4.2 7-4.200s6.4 1 7 4.2" /><circle cx="18" cy="5" r="3.2" fill="currentColor" stroke="none"/>',
+  dat: '<circle cx="12" cy="17.5" r="3.8" fill="currentColor" stroke="none"/><path d="M12 2.500v8M7.8 7l4.2 4.200L16.2 7"/>',
+};
+const nhanHinh = (h, chu) => `<div class="hinhNut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT[h]}</svg><b>${chu}</b></div>`;
+let lastGon = null, lastKhe = false;
+function nhanGon(mode, gk, gkD) {
+  const def = mode === 'def';
+  $('nutSut').innerHTML = gk ? nhanHinh('bong', 'PHÁT BÓNG') : def ? nhanHinh('cuop', 'CƯỚP') : mode === 'head' ? nhanHinh('dau', 'ĐÁNH ĐẦU') : nhanHinh('sut', 'SÚT');
+  $('nutChuyen').innerHTML = def ? nhanHinh('doi', 'ĐỔI NGƯỜI') : gk || mode === 'thr' ? nhanHinh('chuyen', 'NÉM') : nhanHinh('chuyen', 'CHUYỀN'); $('nutChuyen').classList.remove('khe');
+  $('nutXoac').innerHTML = def ? nhanHinh('xoac', 'XOẠC') : gk ? nhanHinh('bong', 'NÉM XA') : mode === 'thr' ? nhanHinh('bong', 'NÉM BỔNG') : mode === 'cross' ? nhanHinh('bong', 'TẠT') : nhanHinh('bong', 'BỔNG');
+  $('nutLua').innerHTML = gkD ? nhanHinh('dat', 'ĐẶT BÓNG') : nhanHinh('lua', 'LỪA');
+}
 function updateHUD() {
   if (currentScreen !== 'play' && currentScreen !== 'pause') return;
   const s = `${teams[0].name}|${teams[1].name}|${teams[0].score}|${teams[1].score}|${fmtTime(clock)}|${half}|${teams[0].fouls}|${teams[1].fouls}|${pso ? pso.n.join('/') : ''}`;
@@ -6341,8 +6386,8 @@ function updateHUD() {
   const psoGk = !!(pso && c && c.isGK && !hasBall);      // (v21) luân lưu, đội bạn sút: con chỉ kéo cần chọn hướng bay người
   const mode = psoGk ? 'psoGk' : gkH ? 'gkh' + (gkCanPunt(c) ? 'P' : '') + (gkCanDrop(c) ? 'D' : '')
     : sh && c.setType === 'pen' ? 'pen' : sh && TI && c.setType === 'in' ? 'thr' : sh ? 'set' : hasBall ? (crossZone(c) ? 'cross' : 'ball') : inc ? (ball.y > 0.45 ? 'head' : 'one') : 'def';
-  if (mode !== lastMode) {
-    lastMode = mode;
+  if (mode !== lastMode || nutGon() !== lastGon) {
+    lastMode = mode; lastGon = nutGon(); document.body.classList.toggle('nutGon', lastGon);
     const gk = gkH, gkP = gk && mode.includes('P'), gkD = gk && mode.includes('D'), bm = mode === 'ball' || mode === 'cross';
     const sut = gk ? 'PHÁT BÓNG<small>giữ = xa</small>' : ({ pen: 'SÚT<small>phạt đền</small>', head: 'SÚT<small>đánh đầu</small>', one: 'SÚT<small>1 chạm</small>', def: 'CƯỚP<small>bóng</small>' }[mode] || 'SÚT<small>giữ = mạnh</small>');
     $('nutSut').innerHTML = `<div>${sut}</div>`;
@@ -6362,7 +6407,10 @@ function updateHUD() {
     $('nutTangToc').classList.toggle('an', mode === 'psoGk' || mode === 'pen' || mode === 'set' || mode === 'thr' || gk);   // đang đá bóng chết / thủ môn cầm bóng: không cần nút chạy nhanh
     if (mode === 'thr') showHint('throwIn', true);
     $('goiYPhim').textContent = gk ? gkKeyHelp(gkP, gkD) : KEY_HELP[mode];
+    if (lastGon) nhanGon(mode, gk, gkD); lastKhe = false;
   }
+  // giữ CHUYỀN đủ lâu: nút đổi hình, đổi chữ thành CHỌC KHE để biết thả tay ra sẽ đá gì
+  if (lastGon) { const k = giuKhe(); if (k !== lastKhe) { lastKhe = k; $('nutChuyen').innerHTML = k ? nhanHinh('khe', 'CHỌC KHE') : nhanHinh('chuyen', 'CHUYỀN'); $('nutChuyen').classList.toggle('khe', k); } }
   const ak = armedKind();
   $('nutSut').classList.toggle('sanSang', ak === 'shot');
   // (v19c) bóng bổng đang bay tới con ở gần khung thành đội bạn: nút SÚT (đánh đầu) nhấp nháy mời bấm
@@ -6480,6 +6528,7 @@ function buildMenu() {
   };
   group('chonMucDo', Object.entries(LEVELS).map(([k, v]) => [k, v.label]), 'level');
   group('chonPhut', [[2, '2 phút'], [3, '3 phút'], [5, '5 phút'], [8, '8 phút']], 'minutes');
+  group('chonNut', [['gon', '4 nút to'], ['du', '6 nút']], 'nut', () => { saveSettings(); lastMode = ''; document.body.classList.toggle('nutGon', nutGon()); });
   group('chonMay', [['gan', 'Gần'], ['vua', 'Vừa'], ['xa', 'Xa']], 'may', () => saveSettings());
   group('chonDoHoa', [['auto', 'Tự động'], ['low', 'Thấp'], ['medium', 'Vừa'], ['high', 'Cao']], 'gfx', (v) => {
     perf.lowered = false;
@@ -6762,6 +6811,25 @@ ${svgKid(205, 100, '#1e63d6', { ring: true, arrow: true, ball: 14 })}
 <rect x="160" y="186" width="100" height="10" rx="5" fill="rgba(0,0,0,.4)" stroke="#fff" stroke-width="1.5"/><rect x="161" y="187" width="68" height="8" rx="4" fill="url(#gLuc)"/>
 <text x="210" y="181" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">thanh lực sút</text>
 </svg>`;
+const SVG_DIEN_THOAI4 = () => `<svg viewBox="0 0 420 222" xmlns="http://www.w3.org/2000/svg" font-family="inherit">${ARROW_DEF}
+<rect x="4" y="4" width="412" height="214" rx="30" fill="#17324d"/>
+<rect x="24" y="18" width="372" height="186" rx="14" fill="#38a047"/>${svgStripes(24, 18, 372, 186, 12)}
+<rect x="138" y="24" width="144" height="20" rx="7" fill="rgba(10,25,60,.85)"/><text x="210" y="38" font-size="12" fill="#fff" text-anchor="middle" font-weight="700">Đội mình 0 - 0 Đội bạn</text>
+<rect x="340" y="24" width="22" height="20" rx="5" fill="rgba(10,25,60,.85)"/><text x="351" y="38" font-size="11" fill="#fff" text-anchor="middle">🔊</text>
+<rect x="366" y="24" width="22" height="20" rx="5" fill="rgba(10,25,60,.85)"/><text x="377" y="38" font-size="11" fill="#fff" text-anchor="middle" font-weight="800">❚❚</text>
+${svgKid(205, 100, '#1e63d6', { ring: true, arrow: true, ball: 14 })}
+<circle cx="86" cy="140" r="38" fill="rgba(255,255,255,.22)" stroke="#fff" stroke-width="3"/>
+<circle cx="104" cy="132" r="17" fill="#fff"/>
+<path d="M86 96 l-6 8 h12z M86 184 l-6 -8 h12z M42 140 l8 -6 v12z M130 140 l-8 -6 v12z" fill="#fff"/>
+<text x="86" y="200" font-size="12" fill="#fff" text-anchor="middle" font-weight="800">KÉO ĐỂ CHẠY</text>
+<circle cx="352" cy="158" r="34" fill="#d6262b" stroke="#fff" stroke-width="3"/><svg x="333.3" y="131.5" width="37.4" height="37.4" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.sut}</svg><text x="352" y="180.4" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">SÚT</text>
+<circle cx="283" cy="166" r="28" fill="#1e63d6" stroke="#fff" stroke-width="3"/><svg x="267.6" y="144.2" width="30.8" height="30.8" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.chuyen}</svg><text x="283" y="184.5" fill="#fff" font-size="8.5" font-weight="800" text-anchor="middle">CHUYỀN</text>
+<circle cx="296" cy="104" r="25" fill="#0c8a7c" stroke="#fff" stroke-width="3"/><svg x="282.2" y="84.5" width="27.5" height="27.5" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.bong}</svg><text x="296" y="120.5" fill="#fff" font-size="8.5" font-weight="800" text-anchor="middle">BỔNG</text>
+<circle cx="358" cy="92" r="25" fill="#d9a514" stroke="#fff" stroke-width="3"/><svg x="344.2" y="72.5" width="27.5" height="27.5" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.lua}</svg><text x="358" y="108.5" fill="#fff" font-size="9" font-weight="800" text-anchor="middle">LỪA</text>
+<circle cx="86" cy="140" r="52" fill="none" stroke="#ff9f1a" stroke-width="2.5" stroke-dasharray="6 5"/><text x="86" y="80" font-size="11" fill="#ffd28a" text-anchor="middle" font-weight="800">ra ngoài vòng = NHANH</text>
+<rect x="160" y="186" width="100" height="10" rx="5" fill="rgba(0,0,0,.4)" stroke="#fff" stroke-width="1.5"/><rect x="161" y="187" width="68" height="8" rx="4" fill="url(#gLuc)"/>
+<text x="210" y="181" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">thanh lực sút</text>
+</svg>`;
 
 const SVG_XOAC = `<svg viewBox="0 0 420 170" xmlns="http://www.w3.org/2000/svg" font-family="inherit">${ARROW_DEF}
 <rect width="420" height="170" rx="14" fill="#38a047"/>${svgStripes(0, 0, 420, 170, 10)}
@@ -6810,7 +6878,17 @@ function guidePages() {
   const fw10 = pIdx(teams[0], 4);
   const touchPage = {
     title: 'Chơi trên iPad, điện thoại',
-    html: `${SVG_DIEN_THOAI}<table>
+    html: nutGon() ? `${SVG_DIEN_THOAI4()}<table>
+<tr><td>🕹 <b>Cần điều khiển</b></td><td>Đặt ngón tay vào nửa trái màn hình rồi kéo về hướng muốn chạy. Kéo <b>ra ngoài vòng tròn</b> (cần sáng màu cam): <b>chạy nhanh</b>.</td></tr>
+<tr><td>🔴 <b>SÚT</b></td><td>Khi có bóng. Chạm nhanh: sút nhẹ. <b>Giữ lâu rồi thả ra</b>: sút mạnh (thanh lực ở dưới màn hình). Bóng bổng đang tới: nút đổi thành <b>ĐÁNH ĐẦU</b>, bấm trước khi bóng tới.</td></tr>
+<tr><td>🔵 <b>CHUYỀN</b></td><td><b>Nhấn nhanh</b>: chuyền tới chân bạn theo hướng đang chạy. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống sau lưng đối phương cho bạn chạy tới.</td></tr>
+<tr><td>🟢 <b>BỔNG</b></td><td>Chuyền bổng qua đầu đối phương; giữ càng lâu bóng bay càng xa. Ở cánh gần khung thành đội bạn nút đổi thành <b>TẠT</b>.</td></tr>
+<tr><td>🟡 <b>LỪA</b></td><td>Lừa qua người, game tự chọn động tác hợp tình huống. Nút nhấp nháy là lúc bấm dễ qua người nhất.</td></tr>
+<tr><td>🟢 <b>CƯỚP</b></td><td>Khi đội bạn có bóng, nút SÚT đổi thành CƯỚP: <b>đứng sát</b> bạn đang giữ bóng rồi bấm.</td></tr>
+<tr><td>🔵 <b>ĐỔI NGƯỜI</b></td><td>Khi mình không có bóng: chuyển sang điều khiển bạn khác ở gần bóng hơn.</td></tr>
+<tr><td>🟣 <b>XOẠC</b></td><td><b>Lao người</b> tới cướp bóng từ xa 2–3 bước. Xoạc trượt sẽ ngã một chút; xoạc <b>từ phía sau</b> dễ bị thổi phạt.</td></tr>
+<tr><td>⏸ 🔊</td><td>Tạm dừng trận; bật/tắt âm thanh.</td></tr>
+</table><p>Muốn dùng bộ 6 nút cũ: màn hình chính, mục <b>Tuỳ chọn</b>, dòng <b>Nút bấm</b>.</p>` : `${SVG_DIEN_THOAI}<table>
 <tr><td>🕹 <b>Cần điều khiển</b></td><td>Đặt ngón tay vào nửa trái màn hình rồi kéo về hướng muốn chạy.</td></tr>
 <tr><td>🔴 <b>SÚT</b></td><td>Khi có bóng. Chạm nhanh: sút nhẹ. <b>Giữ lâu rồi thả ra</b>: sút mạnh (thanh lực ở dưới màn hình).</td></tr>
 <tr><td>🟢 <b>CƯỚP</b></td><td>Khi đội bạn có bóng, nút SÚT đổi thành CƯỚP: <b>đứng sát</b> bạn đang giữ bóng rồi bấm.</td></tr>
@@ -6952,7 +7030,7 @@ function hintText(key) {
     case 'tackle': return T ? 'Đội bạn có bóng: chặn <b>trước mặt</b> bạn ấy rồi bấm <b>CƯỚP</b>, còn cách vài bước thì bấm <b>XOẠC</b>' : `Đội bạn có bóng: chặn trước mặt rồi bấm ${K('SPACE')} để cướp, cách vài bước bấm ${K('L')} để xoạc`;
     case 'switch': return T ? 'Con đang ở xa bóng: bấm <b>ĐỔI NGƯỜI</b> để chọn bạn gần bóng hơn' : `Con đang ở xa bóng: bấm ${K('K')} để đổi sang bạn gần bóng hơn`;
     case 'lost': return 'Bị cướp bóng! Vòng dưới chân chuyển <b>đỏ</b> là có đối thủ chặn trước mặt: hãy chuyền, đổi hướng hoặc bấm <b>LỪA</b> ngay';
-    case 'passHold': return T ? 'Giữ <b>CHUYỀN</b> càng lâu bóng đi càng căng (xem thanh lực), thả tay là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn' : `Giữ ${K('K')} càng lâu bóng đi càng căng (xem thanh lực), thả phím là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn`;
+    case 'passHold': return T && nutGon() ? '<b>Nhấn nhanh</b> CHUYỀN: bóng tới chân bạn. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống phía trước cho bạn chạy tới' : T ? 'Giữ <b>CHUYỀN</b> càng lâu bóng đi càng căng (xem thanh lực), thả tay là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn' : `Giữ ${K('K')} càng lâu bóng đi càng căng (xem thanh lực), thả phím là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn`;
     case 'aim': return kcW > 0.5   // (v19d) máy quay sau lưng người đá: chọn góc bằng trái / phải
       ? (T ? 'Đang giữ SÚT: kéo cần <b>sang trái / phải</b> để đưa vòng vàng tới góc khung thành muốn sút, rồi thả tay' : `Đang giữ ${K('SPACE')}: bấm ${K('←')} ${K('→')} để đưa vòng vàng tới góc muốn sút, rồi thả`)
       : (T ? 'Đang giữ SÚT: kéo cần <b>lên / xuống</b> để đưa vòng vàng tới góc khung thành muốn sút, rồi thả tay' : `Đang giữ ${K('SPACE')}: bấm ${K('↑')} ${K('↓')} để đưa vòng vàng tới góc muốn sút, rồi thả`);
@@ -6969,7 +7047,7 @@ function hintText(key) {
     case 'gkHold': return 'Thủ môn đội bạn đang ôm bóng, không cướp được. Lùi về chờ nhé!';
     case 'tooFar': return T ? 'Xa quá! Chạy sát hơn rồi bấm CƯỚP, hoặc bấm <b>XOẠC</b> để lao tới' : `Xa quá! Chạy sát hơn rồi bấm ${K('SPACE')}, hoặc bấm ${K('L')} để xoạc`;
     case 'power': return T ? 'Giữ nút SÚT lâu hơn một chút thì bóng bay mạnh hơn' : `Giữ ${K('SPACE')} lâu hơn một chút thì bóng bay mạnh hơn`;
-    case 'sprint': return T ? 'Giữ nút <b>NHANH</b> để chạy nhanh hơn' : `Giữ ${K('SHIFT')} để chạy nhanh hơn`;
+    case 'sprint': return T ? (nutGon() ? 'Kéo cần <b>ra ngoài vòng tròn</b> để chạy nhanh hơn' : 'Giữ nút <b>NHANH</b> để chạy nhanh hơn') : `Giữ ${K('SHIFT')} để chạy nhanh hơn`;
     default: return '';
   }
 }
@@ -7354,8 +7432,8 @@ const MAU = (() => {
   // mỗi cảnh: dai (giây), truoc: dàn cảnh, viec: [thời điểm, việc làm 1 lần], deu(t): việc làm liên tục, nhanh(t): tốc độ thời gian (quay chậm khi đang ngắm)
   const CANH = [
     { dai: 4.3, truoc: () => dat({ nha: [[-17 - D, 0], [-15, -4], [4, -6], [-5, -7], [-12, 3]], ban: [[17 + D, 0], [12, 5], [13, -5], [11, 0], [14, 2]], bong: DU }), viec: [[0, () => chu('1. DẪN BÓNG', 'Kéo cần tròn bên trái: kéo về hướng nào, cầu thủ dẫn bóng về hướng đó')]], deu: (s) => { if (s > 0.6) { const a = Math.sin((s - 0.6) * 1.8) * 0.95; can(Math.cos(a), -Math.sin(a)); } } },
-    { dai: 2.9, truoc: () => dat({ nha: [[-17 - D, 0], [-15, 3], [6, -6], [-2, 7], [-13, -2]], ban: [[17 + D, 0], [11, 6], [13, -5], [-5, -6.2], [14, 2]], bong: DU }), viec: [[0, () => chu('2. CHẠY NHANH', 'Vừa kéo cần vừa giữ nút NHANH để tăng tốc, vượt qua đối phương')], [0.5, () => nhan('nutTangToc')], [2.8, tha]], deu: (s) => { if (s > 0.12) can(0.97, s < 1 ? 0.26 : -0.10); } },
-    { dai: 3.7, truoc: () => dat({ nha: [[-17 - D, 0], [-14, 0], [5, -3], [-4, -6], [-6, 4]], ban: [[17 + D, 0], [-2, 8.5], [13, 6], [2, 7], [14.5, -6]], bong: DU }), viec: [[0, () => chu('3. CHUYỀN BÓNG', 'Kéo cần về phía bạn mình rồi bấm CHUYỀN. Giữ lâu hơn thì bóng đi mạnh hơn')], [1.4, () => nhan('nutChuyen')], [1.8, tha], [2.1, () => can(null)]], deu: (s) => { const A = teams[0].players; if (s > 0.2 && s < 2.1) can(...huong(A[DU], A[VI])); else if (s > 3) can(0.8, 0.1); } },
+    { dai: 2.9, truoc: () => dat({ nha: [[-17 - D, 0], [-15, 3], [6, -6], [-2, 7], [-13, -2]], ban: [[17 + D, 0], [11, 6], [13, -5], [-5, -6.2], [14, 2]], bong: DU }), viec: [[0, () => chu('2. CHẠY NHANH', nutGon() ? 'Kéo cần ra ngoài vòng tròn: cần sáng màu cam là đang chạy nhanh' : 'Vừa kéo cần vừa giữ nút NHANH để tăng tốc, vượt qua đối phương')], [0.5, () => { if (!nutGon()) nhan('nutTangToc'); }], [2.8, tha]], deu: (s) => { const k = nutGon() && s > 0.5 ? 1.55 : 1; if (s > 0.12) can(0.97 * k, (s < 1 ? 0.26 : -0.10) * k); } },
+    { dai: 3.7, truoc: () => dat({ nha: [[-17 - D, 0], [-14, 0], [5, -3], [-4, -6], [-6, 4]], ban: [[17 + D, 0], [-2, 8.5], [13, 6], [2, 7], [14.5, -6]], bong: DU }), viec: [[0, () => chu('3. CHUYỀN BÓNG', nutGon() ? 'Kéo cần về phía bạn mình rồi nhấn CHUYỀN. Giữ lâu thì thành CHỌC KHE vào khoảng trống' : 'Kéo cần về phía bạn mình rồi bấm CHUYỀN. Giữ lâu hơn thì bóng đi mạnh hơn')], [1.4, () => nhan('nutChuyen')], [1.6, tha], [2.1, () => can(null)]], deu: (s) => { const A = teams[0].players; if (s > 0.2 && s < 2.1) can(...huong(A[DU], A[VI])); else if (s > 3) can(0.8, 0.1); } },
     { dai: 6.2, truoc: () => dat({ nha: [[-17 - D, 0], [-12, 0], [5 + D, -6], [-3 + D, -4], [D, 2.6]], ban: [[17.2 + D, 0.9], [2 + D, 8], [9 + D, -8], [-4 + D, 6], [12 + D, -8]], bong: DU }), viec: [[0, () => chu('4. SÚT BÓNG', 'Dẫn bóng tới gần khung thành')], [1.6, () => chu('4. SÚT BÓNG', 'Giữ nút SÚT để lấy lực: thanh lực càng dài, bóng đi càng mạnh')], [1.75, () => nhan('nutSut')], [3.5, () => chu('4. SÚT BÓNG', 'Kéo cần lên hoặc xuống để chọn góc, rồi thả nút SÚT')], [5.0, () => { tha(); can(null); }], [5.9, () => chu(null)]],
       deu: (s) => { if (s > 0.15 && s < 3.5) can(0.97, -0.04); else if (s >= 3.5 && s < 5) can(0.62, -0.52); }, nhanh: (s) => (s >= 1.75 && s < 5 ? 0.16 : s >= 5 && s < 6 ? 0.7 : 1) },
     { dai: 17, truoc: () => { }, viec: [[0, () => chu(null)], [4.8, () => { if (state === 'goal') MUNG.boQua(); }]], deu: () => { }, xong: (s) => (s > 1.2 && state !== 'goal' && state !== 'replay' && state !== 'play') || (s > 3 && state === 'play') },          // xem ăn mừng và phát lại
