@@ -127,14 +127,15 @@ const MAY_DT = (() => {
   function doNga(P) { for (let n = 0; n < 4; n++) _dn[n] = P.q[n]; for (const j of [1, 2, 3]) { qnhan(_dn, 0, P.q, j * 4, _dn, 4); for (let n = 0; n < 4; n++) _dn[n] = _dn[4 + n]; } qxoay(_dn, 0, 0, 1, 0, _dm); return Math.acos(kep(_dm[1], -1, 1)); }
   // (BO: 2 đoạn có bàn chân tự trượt ngay trong bản quay gốc)
   function dungBang() {
-    const BO = new Set(['mx2/running_turn_180', 'mx2/running_right_turn']), ds = KHO.ds.filter((d) => d.nh !== 'D' && !BO.has(d.t)), n = ds.reduce((a, d) => a + d.n, 0), F = new Float32Array(n * 2 * ND), khung = new Int32Array(n * 2), nh = new Uint8Array(n * 2); let k = 0; const o = [0, 0, 0];
+    const BO = new Set(['mx2/running_turn_180', 'mx2/running_right_turn']), ds = KHO.ds.filter((d) => d.nh !== 'D' && !BO.has(d.t)), n = ds.reduce((a, d) => a + d.n, 0), F = new Float32Array(n * 2 * ND), khung = new Int32Array(n * 2), nh = new Uint8Array(n * 2), mat = new Float32Array(n * 2); let k = 0; const o = [0, 0, 0];
     for (const g of [0, 1]) for (const d of ds) {
       const cuoi = d.n - 1;
       for (let i = 0; i < d.n; i++) {
         const t = i / d.f, p = k * ND; dacTrungDang(d, t, g, F, p);
         for (let m = 0; m < 3; m++) { gocSau(d, t, t + KTS[m], g, o); F[p + 15 + m * 2] = o[0]; F[p + 16 + m * 2] = o[1]; F[p + 21 + m * 2] = Math.sin(o[2]); F[p + 22 + m * 2] = Math.cos(o[2]); }
         khung[k] = (d.o + i) * 2 + g; nh[k] = i > cuoi - ('nrs'.includes(d.nh) ? 40 : 5) ? 0 : NHAN[d.nh] || 0;       // 5 khung cuối của đoạn: không nhảy vào (hết đường chạy); đoạn đứng chờ bỏ hẳn 1,3 giây cuối, nếu không cứ hết đoạn lại nhảy vào ngay trước chỗ hết → lắc mãi một cử chỉ
-        if (nh[k] & 5) { lay(d, t, g, _pa); if (_pa.h[1] < THAP || doNga(_pa) > NGA) nh[k] = 64; } k++;                                     // khung hạ thấp người, gập lưng: chỉ dùng khi thật cần (đổi hướng gấp, tranh bóng)
+        lay(d, t, g, _pa); { for (let c = 0; c < 4; c++) _dn[c] = _pa.q[c]; for (const j of [1, 2, 3, 4, 5]) { qnhan(_dn, 0, _pa.q, j * 4, _dn, 4); for (let c = 0; c < 4; c++) _dn[c] = _dn[4 + c]; } qxoay(_dn, 0, 0, 0, 1, _dm); mat[k] = Math.atan2(_dm[0], _dm[2]); }          // (v46) trong khung này người diễn đang nhìn về bên nào (so với hướng người)
+        if (nh[k] & 5) { if (_pa.h[1] < THAP || doNga(_pa) > NGA) nh[k] = 64; } k++;                                     // khung hạ thấp người, gập lưng: chỉ dùng khi thật cần (đổi hướng gấp, tranh bóng)
       }
       // (v45) khung còn đứng thẳng nhưng 0,1–0,4 giây nữa là hạ thấp người thì cũng xếp vào nhóm thấp. Vì sao: máy nhảy vào mấy khung đầu, 0,1 giây sau gặp khung bị cấm lại tìm và nhảy về đúng chỗ cũ
       // → lặp mãi 0,1 giây đầu, chân không bước mà người vẫn trôi
@@ -148,25 +149,28 @@ const MAY_DT = (() => {
     for (let i = 0; i < k; i++) for (let j = 0; j < ND; j++) F[i * ND + j] *= tl[j];
     const K = 16, nb = Math.ceil(k / K), hop = new Float32Array(nb * ND * 2), hn = new Uint8Array(nb);
     for (let b = 0; b < nb; b++) for (let j = 0; j < ND; j++) { let lo = 1e9, hi = -1e9; for (let i = b * K; i < Math.min(k, b * K + K); i++) { const v = F[i * ND + j]; if (v < lo) lo = v; if (v > hi) hi = v; hn[b] |= nh[i]; } hop[(b * 2) * ND + j] = lo; hop[(b * 2 + 1) * ND + j] = hi; }
-    Object.assign(B, { n: k, F, khung, nh, hop, hn, K });
+    Object.assign(B, { n: k, F, khung, nh, hop, hn, K, mat });
     B.vt = new Map(); for (let i = 0; i < k; i++) B.vt.set(khung[i], i);
   }
   const DK = new Float32Array(ND);                                     // câu hỏi đang tìm (đã nhân tỉ lệ)
   // tìm khung giống nhất; mat: nhóm nhãn được phép; tot: giá trị phải thắng
   // wd (v45): mức coi trọng việc giống dáng đang có (15 số đầu). Bình thường 1; đang bị kẹt ở dáng đứng mà người phải đi rồi thì hạ xuống để nhảy được vào vòng đi lùi, đi ngang
-  function tim(mat, tot, wd = 1) {
+  // gz, wz (v46): hướng người này cần nhìn (so với hướng người) và mức coi trọng. Vì sao: dữ liệu quay thật có đủ cảnh ngoái trái, ngoái phải; không hỏi tới thì máy lấy trúng đoạn người diễn đang nhìn về phía ngược lại,
+  // cổ phải vặn bù 120 độ mà vẫn không thấy bóng. Lệch dưới nửa radian thì cổ tự lo, không tính
+  const phatNhin = (i, gz, wz) => { let e = Math.abs(B.mat[i] - gz); if (e > Math.PI) e = 2 * Math.PI - e; return e > 0.5 ? wz * (e - 0.5) * (e - 0.5) : 0; };
+  function tim(mat, tot, wd = 1, gz = 0, wz = 0) {
     const F = B.F, H = B.hop, K = B.K, nb = B.hn.length; let best = -1;
     for (let b = 0; b < nb; b++) {
       if (!(B.hn[b] & mat)) continue; let c = 0; const u = b * 2 * ND;
       for (let j = ND - 1; j >= 0 && c < tot; j--) { const q = DK[j], lo = H[u + j], hi = H[u + ND + j], d = q < lo ? lo - q : q > hi ? q - hi : 0; c += j < 15 ? d * d * wd : d * d; }
       if (c >= tot) continue;
       for (let i = b * K, e = Math.min(B.n, i + K); i < e; i++) {
-        if (!(B.nh[i] & mat)) continue; let s = 0; const p = i * ND; for (let j = ND - 1; j >= 0 && s < tot; j--) { const d = DK[j] - F[p + j]; s += j < 15 ? d * d * wd : d * d; } if (s < tot) { tot = s; best = i; }
+        if (!(B.nh[i] & mat)) continue; let s = wz ? phatNhin(i, gz, wz) : 0; const p = i * ND; for (let j = ND - 1; j >= 0 && s < tot; j--) { const d = DK[j] - F[p + j]; s += j < 15 ? d * d * wd : d * d; } if (s < tot) { tot = s; best = i; }
       }
     }
     tim.gia = tot; return best;
   }
-  const giaKhung = (i, wd = 1) => { let s = 0; const p = i * ND, F = B.F; for (let j = 0; j < ND; j++) { const d = DK[j] - F[p + j]; s += j < 15 ? d * d * wd : d * d; } return s; };
+  const giaKhung = (i, wd = 1, gz = 0, wz = 0) => { let s = wz ? phatNhin(i, gz, wz) : 0; const p = i * ND, F = B.F; for (let j = 0; j < ND; j++) { const d = DK[j] - F[p + j]; s += j < 15 ? d * d * wd : d * d; } return s; };
 
   /* ---------- trạng thái của một nhân vật ---------- */
   function moi(xuong) {
@@ -214,10 +218,10 @@ const MAY_DT = (() => {
     S.ket = vt > 0.7 && S.vc * S.r < vt * 0.5 ? (S.ket || 0) + dt : 0; const wd = S.ket > 0.12 ? 0.35 : 1;
     // 4. tìm khung mới
     S.cho -= dt; S.tkc += dt; const het = S.t >= d.dai - 0.05;
-    if (het || (!U.giu && (S.cho <= 0 || (U.gap && S.tkc > 0.07)))) {
+    if (het || (!U.giu && (S.cho <= 0 || ((U.gap || S.ket > 0.04) && S.tkc > 0.07)))) {          // (v46) luật đã cho chạy mà hình còn đứng: tìm khung nhanh hơn ngay, không chờ hết 0,11 giây
       S.cho = CHU * (0.9 + 0.2 * ((S.tt = ((S.tt || 0) * 16807 + 11) % 2147483647) / 2147483647)); dangDangCo(S); duongSapChay(S, U.D); TK.tim++;
-      const kh = (d.o + Math.min(d.n - 1, Math.round(S.t * d.f))) * 2 + S.g, i0 = het ? undefined : B.vt.get(kh), g0 = i0 === undefined || !(B.nh[i0] & U.nhan) ? 1e9 : giaKhung(i0, wd) * 0.80 - 0.05, b = tim(U.nhan, Math.max(0.02, g0), wd);
-      if (b >= 0 && (het || Math.abs((B.khung[b] >> 1) - (kh >> 1)) > 4 || (B.khung[b] & 1) !== S.g)) { nhayToi(S, b); if (U.hn) S.hnDat = U.hn; else if (wd < 1) S.hnDat = 0.13; TK.nhay++; } else if (het && b < 0) { const q = tim(U.nhan, 1e9, wd); nhayToi(S, q); if (U.hn) S.hnDat = U.hn; }
+      const wz = U.wz || 0, gz = wz ? goc(U.gz - S.ry) : 0, kh = (d.o + Math.min(d.n - 1, Math.round(S.t * d.f))) * 2 + S.g, i0 = het ? undefined : B.vt.get(kh), g0 = i0 === undefined || !(B.nh[i0] & U.nhan) ? 1e9 : giaKhung(i0, wd, gz, wz) * 0.80 - 0.05, b = tim(U.nhan, Math.max(0.02, g0), wd, gz, wz);
+      if (b >= 0 && (het || Math.abs((B.khung[b] >> 1) - (kh >> 1)) > 4 || (B.khung[b] & 1) !== S.g)) { nhayToi(S, b); if (U.hn) S.hnDat = U.hn; else if (wd < 1) S.hnDat = 0.13; TK.nhay++; } else if (het && b < 0) { const q = tim(U.nhan, 1e9, wd, gz, wz); nhayToi(S, q); if (U.hn) S.hnDat = U.hn; }
     }
   }
   const doanCua = []; const timDoan = (kh) => { if (doanCua.length !== KHO.N) { doanCua.length = 0; KHO.ds.forEach((d, i) => { for (let j = 0; j < d.n; j++) doanCua[d.o + j] = i; }); } return KHO.ds[doanCua[kh]]; };
@@ -376,7 +380,7 @@ const MAY_DT = (() => {
   // Góc vặn chia cho 3 đốt sống lưng, đi qua lò xo tới hạn; bóng gần như đúng sau gáy thì giữ nguyên bên đang ngoái, không lật qua lật lại
   function vanLung(S, P, dt) {
     const N = S.nhin, q = P.q, A = S.lung || (S.lung = { y: 0, v: 0, b: 0 }), X = N.x - S.vx, Z = N.z - S.vz; qxoay(q, 0, 0, 0, 1, _dv); const ng = S.vy + Math.atan2(_dv[0], _dv[2]), l = goc(Math.atan2(X, Z) - ng), a = Math.abs(l); let b = l < 0 ? -1 : 1; if (a > 2.3 && A.b) b = A.b; A.b = a > 0.9 ? b : 0;
-    const t = b * 0.70 * em((a - 0.75) / 0.9) * (1 - 0.45 * em((a - 2.45) / 0.5)) * (N.than || 0) * em((Math.hypot(X, Z) - 0.40) / 0.45), o = 6.5;          // (v44) bóng tới sát chân mới thôi vặn người; trước đây còn 1,2 m đã quay vai về, mặt rời khỏi bóng đúng lúc đỡ
+    const t = b * 0.70 * em((a - 0.75) / 0.9) * (1 - 0.45 * em((a - 2.45) / 0.5)) * (N.than || 0) * em((Math.hypot(X, Z) - 0.40) / 0.45), o = (N.than || 0) >= 1 ? 9 : 6.5;          // (v44) bóng tới sát chân mới thôi vặn người; trước đây còn 1,2 m đã quay vai về, mặt rời khỏi bóng đúng lúc đỡ
     if (dt > 0.15) { A.y = t; A.v = 0; } else { const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { A.v += (o * o * (t - A.y) - 2 * o * A.v) * h; A.y += A.v * h; } }
     if (Math.abs(A.y) < 0.004) return; for (const [j, m] of [[1, 0.28], [2, 0.36], [3, 0.36]]) { const h = A.y * m / 2; _qn[0] = 0; _qn[1] = Math.sin(h); _qn[2] = 0; _qn[3] = Math.cos(h); qnhan(_qn, 0, q, j * 4, _qn, 4); for (let d = 0; d < 4; d++) q[j * 4 + d] = _qn[4 + d]; }
   }
@@ -386,8 +390,15 @@ const MAY_DT = (() => {
     qxoay(_dq, 0, 0, 0, 1, _dv); const ng = Math.atan2(_dv[0], _dv[2]); qnhan(_dq, 0, q, 16, _dq, 8); qnhan(_dq, 8, q, 20, _dq, 12); qxoay(_dq, 12, 0, 0, 1, _dv); const my = Math.atan2(_dv[0], _dv[2]), mp = Math.asin(kep(_dv[1], -1, 1));                    // mặt đang hướng đi đâu
     const X = N.x - S.vx, Z = N.z - S.vz, co = Math.cos(S.vy), si = Math.sin(S.vy), lx = X * co - Z * si - px, lz = X * si + Z * co - pz, d = Math.hypot(lx, lz), ty = Math.atan2(lx, lz), tp = Math.atan2(N.y - py - 0.16 * k, Math.max(0.4, d)), xa = Math.abs(goc(ty - ng));
     // (v44) bóng ở ngay cạnh chân (kể cả hơi phía sau): không ngoái được thì vẫn cúi xuống nhìn chân, không ngẩng mặt nhìn đi chỗ khác
-    const w = N.w * (1 - em((xa - (N.than > 0 ? 1.95 : 1.55)) / 0.75)), gan = N.gan ? em((1.15 - d) / 0.55) : 0, y = kep(goc(ng + kep(goc(ty - ng), -1.12, 1.12) - my), -1.3, 1.3) * Math.max(w, 0.55 * N.w * gan), p = kep(kep(tp, -0.75, 0.45) - mp, -0.7, 0.7) * Math.max(w, N.w * gan);
-    if (!(Math.abs(y) < 9 && Math.abs(p) < 9)) return; const A = S.dau || (S.dau = { y: 0, p: 0, vy: 0, vp: 0 }), o = 8.5, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; if (dt > 0.15) { A.y = y; A.p = p; A.vy = A.vp = 0; } else for (let i = 0; i < n; i++) { A.vy += (o * o * (y - A.y) - 2 * o * A.vy) * h; A.vp += (o * o * (p - A.p) - 2 * o * A.vp) * h; A.y += A.vy * h; A.p += A.vp * h; }
+    // (v46) GIỮ HƯỚNG NHÌN KHI NGƯỜI XOAY: lò xo đặt trên hướng mặt ngoài sân chứ không đặt trên góc vặn cổ. Trước đây người đón bóng xoay nhanh thì đầu bị kéo theo thân rồi 0,25 giây sau mới quay lại,
+    // nên đúng lúc đỡ bóng mặt lại nhìn đi chỗ khác (đo: 1 trong 4–5 lần đón bóng mặt lệch khỏi bóng trên 50 độ). Người thật có phản xạ tiền đình: thân xoay bên này thì cổ tự xoay ngược lại để mắt giữ nguyên mục tiêu.
+    // Người sắp nhận bóng (than = 1) ngoái tới mức cổ cho phép chứ không bỏ cuộc khi bóng ở sau lưng; đang ngoái bên nào thì giữ bên đó
+    const A = S.dau || (S.dau = { y: 0, p: 0, vy: 0, vp: 0, g: my, w: 0 }), nhan = N.than >= 1, w = N.w * (1 - em((xa - (nhan ? 3.3 : N.than > 0 ? 1.95 : 1.55)) / 0.75)), gan = N.gan ? em((1.15 - d) / 0.55) : 0; let lc = goc(ty - ng); if (xa > 2.3 && S.lung && S.lung.b) lc = S.lung.b * xa;
+    const Y = ng + kep(lc, -1.12, 1.12), dg0 = 1 - em((Math.abs(mp) - 0.95) / 0.35), W = Math.max(w, 0.55 * N.w * gan) * dg0, p = kep(kep(tp, nhan || N.gan ? -0.96 : -0.75, 0.45) - mp, -0.85, 0.7) * Math.max(w, N.w * gan);
+    if (!(Math.abs(Y) < 99 && Math.abs(p) < 9)) return; const o = nhan ? 12 : 8.5, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
+    if (dt > 0.15) { A.g = Y; A.w = W; A.p = p; A.vy = A.vp = 0; } else for (let i = 0; i < n; i++) { A.vy += (o * o * goc(Y - A.g) - 2 * o * A.vy) * h; A.vp += (o * o * (p - A.p) - 2 * o * A.vp) * h; A.g += A.vy * h; A.p += A.vp * h; A.w += (W - A.w) * Math.min(1, (N.w > 0 && dg0 > 0.5 ? 7 : 18) * h); }          // đang ngã, lộn, ăn mừng, mặt úp – ngửa: thôi điều khiển đầu ngay, theo đúng dáng người diễn
+   
+    { const c0 = goc(A.g - ng), c1 = kep(c0, -1.22, 1.22); A.g = ng + c1; if (c1 !== c0) A.vy *= 0.5; } A.y = kep(goc(A.g - my), -2.4, 2.4) * A.w;          // giới hạn nằm ở góc mặt – ngực (1,22) ngay trên; phần bù cho người diễn nhìn hướng khác thì không hạn chế
     if (Math.abs(A.y) + Math.abs(A.p) < 0.004) return;
     for (const [j, m] of [[4, 0.42], [5, 0.58]]) {                          // xoay trong hệ gốc rồi đổi về góc riêng của khớp: mới = cha⁻¹ · xoay · cha · cũ
       const a = A.y * m * 0.5, b = -A.p * m * 0.5, sy = Math.sin(a), cy = Math.cos(a), sp = Math.sin(b), cp = Math.cos(b), f = my + A.y * (j === 4 ? 0.42 : 1), ux = Math.cos(f), uz = -Math.sin(f);          // trục ngang của mặt để cúi, ngẩng
@@ -757,6 +768,8 @@ const DT = (() => {
     else if (sp >= 0.9) { f = Math.atan2(p.vx, p.vz); theo = true; }
     else if (ball.owner !== p && bd > 0.05) f = Math.atan2(bx, bz);
     if (theo && p.kemT === gt && bd < 7) { const fb = Math.atan2(bx, bz), l = goc(f - fb); if (Math.abs(l) > KEM_GOC) { f = fb + (l > 0 ? KEM_GOC : -KEM_GOC); theo = false; } }          // (v38) đứng chắn trước người có bóng: lùi nghiêng người, không quay hẳn lưng về phía bóng
+    // (v46) SẮP NHẬN BÓNG mà con kéo cần đi hướng khác: mở người nghiêng, lệch khỏi bóng tối đa 90 độ, chạy nhanh thì thôi (bóng chọc khe phải quay lưng mà đuổi). Trước đây quay hẳn lưng về phía bóng rồi đỡ bằng gót
+    if (theo && !ball.owner && ball.passTarget === p && bd < 6.5) { const fb = Math.atan2(bx, bz), l = goc(f - fb); s.mo = s.mo ? dm < 3.7 : dm < 3.2; if (s.mo && Math.abs(l) > 1.57) { f = fb + (l > 0 ? 1.57 : -1.57); theo = false; } }
     s.mF = f; s.mTheo = theo;
     if (f !== null) { const r = xoay(p, sp) * dt; p.face += kep(goc(f - p.face), -r, r); }
   }
@@ -1026,8 +1039,9 @@ const DT = (() => {
   const ngangTM = (S, o, T) => { const dx = o.x - S.rx, dz = o.z - S.rz, n = Math.abs(dx * Math.cos(S.ry) - dz * Math.sin(S.ry)), toi = 0.30 + 1.2 * Math.max(0, T - 0.12); return n > toi ? 2.2 * ((n - toi) / 0.16) ** 2 : 0; };
   function keHoachTM(p, s) {
     const S = s.S, b = ball; if (S.act || b.owner || b.inGoal || !DB.n || DB.n < 3 || gt < (p.noTouchUntil || 0) || gt < (s.tmCho || 0) || b.handBan === p.team || b.dropBy === p) return false;
-    const sp = Math.hypot(b.vx, b.vz), doi = b.kickTeam !== p.team, sut = doi && sp >= 8.5; if (penDive && penDive.gk === p) return phatDen(p, s);
-    const vg = sut ? vaoGon(p) : null, sau = gt - (b.kickAt || 0); let phan = p.t.ai.gkReact ?? 0.22;
+    const sp = Math.hypot(b.vx, b.vz), doi = b.kickTeam !== p.team, nhanh = doi && sp >= 8.5, vg0 = nhanh ? vaoGon(p) : null, sut = nhanh && !(b.lob && !vg0);          // (v46) bóng tạt, bóng treo không bay vào gôn thì không phải cú sút: thủ môn ra bắt hoặc đấm bóng, không đẩy qua xà
+    if (penDive && penDive.gk === p) return phatDen(p, s);
+    const vg = sut ? vg0 : null, sau = gt - (b.kickAt || 0); let phan = p.t.ai.gkReact ?? 0.22;
     // (v40) ĐOÁN HƯỚNG SỚM: cú sút gần chỉ bay 0,3–0,5 giây. Trước đây mọi cú đều chờ hết thời gian phản xạ rồi mới bay, còn 0,2 giây nên tay chạm bóng lúc chân còn đứng trên cỏ, chạm xong người mới bay lên.
     // Nay định kết quả ngay lúc bóng rời chân: cản được thì thủ môn bật người gần như cùng lúc (đoán đúng hướng), chạm bóng khi đang bay hết tầm; không cản được thì phản xạ chậm và với hụt như cũ.
     // Khả năng cản: theo mức của thủ môn, giảm khi bóng đi xa người mà thời gian bay ngắn
@@ -1064,7 +1078,7 @@ const DT = (() => {
   }
   function chamTay(p, s, A, du) {
     const b = ball; if (b.owner || state !== 'play' || b.inGoal || A.kq === 'hut') return; bongTuDo(-du, _B); const y = _B.y - BALL_R + QB, h = Math.hypot(_B.x - A.Bx, y - A.By, _B.z - A.Bz); if (h > 0.45 || b.handBan === p.team) return;      // bóng đã đổi hướng giữa chừng
-    if (!A.tat) BL.su('cuu', { p }); ghi(TK.tay, h); const t = gt - du; b.x = _B.x; b.y = _B.y; b.z = _B.z; b.vx = _B.vx; b.vy = _B.vy; b.vz = _B.vz; moc(t, b.x, b.y, b.z);
+    if (!A.tat) BL.su('cuu', { p, bat: A.kq === 'bat' }); ghi(TK.tay, h); const t = gt - du; b.x = _B.x; b.y = _B.y; b.z = _B.z; b.vx = _B.vx; b.vy = _B.vy; b.vz = _B.vz; moc(t, b.x, b.y, b.z);
     if (A.kq === 'bat') { giveBall(p, true); s.S.om = s.S.om0 = 1; if (!demo && p.team === 0) gkHoldStart(p, 'gkh'); if (!demo) Sound.touch(0.9); } else { parry(p, b.y >= 1.80 && !A.tat, A.tat); const e = DT1 - du; b.x -= b.vx * e; b.y -= b.vy * e; b.z -= b.vz * e; }
   }
   // PHẠT ĐỀN: đoán trước một bên
@@ -1314,7 +1328,7 @@ const DT = (() => {
     if (s.hen) { const h = s.hen; if (ball.owner !== p || ball.hands || state !== 'play' || p.trick || S.act) s.hen = null; else hoan(p, h.fn, h.a, h.q, h); }
     if (p !== REF) raoTay(p, s); if (S.act) { if (S.act.d.loai === 'da') buocDa(p, s, dt); else buocDien(p, s, dt); if (p.isGK || p.tiHold || S.om > 0 || MUNG.om === p) dieuTay(p, s, dt); return; }
     const w = s.wx - p.dvx, q = s.wz - p.dvz, gap = w * w + q * q > 1.2; s.wx = p.dvx; s.wz = p.dvz;
-    seToi(p, s, M.KTS, _D); M.buocChay(S, dt, { x: p.x, z: p.z, vx: p.vx, vz: p.vz, mat: s.mF === null || s.mTheo || p === REF ? p.face : s.setF ?? p.face, D: _D, nhan: (_nh = nhanCua(p, s)), gap, hn: (_nh & 160) && gt - (s.tDung ?? gt) > 0.6 ? 0.20 : 0, giu: !!(s.cham && s.cham.tc - gt < 0.18) || dangNghi(S, _nh) });
+    seToi(p, s, M.KTS, _D); M.buocChay(S, dt, { x: p.x, z: p.z, vx: p.vx, vz: p.vz, mat: s.mF === null || s.mTheo || p === REF ? p.face : s.setF ?? p.face, D: _D, nhan: (_nh = nhanCua(p, s)), wz: S.nhin ? S.nhin.chon * 0.8 : 0, gz: S.nhin ? Math.atan2(S.nhin.x - S.rx, S.nhin.z - S.rz) : 0, gap, hn: (_nh & 160) && gt - (s.tDung ?? gt) > 0.6 ? 0.20 : 0, giu: !!(s.cham && s.cham.tc - gt < 0.18) || dangNghi(S, _nh) });
     const chet = ball.owner === p && p.setUntil > gt; if (p !== REF && !chet) { const a = 1 - Math.exp(-0.693 * dt / 0.11); p.x += (S.rx - p.x) * a; p.z += (S.rz - p.z) * a; }
     if (p === REF) { ghiChan(s); return; }
     // chân với bóng
@@ -1401,14 +1415,15 @@ const DT = (() => {
   /* ---------- DỰNG HÌNH ---------- */
   // ĐẦU NHÌN THEO BÓNG: ai không có bóng thì nhìn bóng; người đang dẫn bóng ngẩng nhìn phía trước, liếc xuống bóng mỗi lần sắp chạm; đang ngã, lộn, ăn mừng thì không
   function nhin(p, s) {
-    const S = s.S, N = S.nhin || (S.nhin = { x: 0, y: 0, z: 0, w: 0 }), b = ball, B = b.mesh.position, A = S.act; let w = 0.92; N.x = B.x; N.y = B.y; N.z = B.z; N.than = 0; N.gan = 0; const moi = b.owner === p && !b.hands && gt - (p.tNhan || -9) < 0.42, cho = !b.owner && b.passTarget === p;          // moi: vừa đỡ bóng xong; cho: bóng đang lăn tới mình
+    const S = s.S, N = S.nhin || (S.nhin = { x: 0, y: 0, z: 0, w: 0, than: 0, gan: 0, chon: 0 }), b = ball, B = b.mesh.position, A = S.act; let w = 0.92; N.x = B.x; N.y = B.y; N.z = B.z; N.than = 0; N.gan = 0; const moi = b.owner === p && !b.hands && gt - (p.tNhan || -9) < 0.42, cho = !b.owner && b.passTarget === p;          // moi: vừa đỡ bóng xong; cho: bóng đang lăn tới mình
    
     if (state === 'ao') { const c = camera.position; N.x = c.x; N.y = c.y; N.z = c.z; N.w = Math.abs(goc(Math.atan2(c.x - S.rx, c.z - S.rz) - S.ry)) < 1.3 ? 0.85 : 0; return; }                 // phòng thay đồ: nhìn vào máy quay
     if (MUNG.on || state === 'end' || state === 'half' || p.fallen > 0 || p.lunge > 0 || (A && A.nam) || MUNG.om === p) w = 0;
     else if (b.owner === p) { if (b.hands || (p.setUntil > gt && !A)) { const f = b.hands ? S.vy : p.face; N.x = S.vx + Math.sin(f) * 9; N.z = S.vz + Math.cos(f) * 9; N.y = 1.2; w = 0.7; } else if (A && A.d.loai === 'da') w = 0.95; else if (moi) { w = 0.88; N.gan = 1; } else { const t = s.cham ? s.cham.tc - gt : 9, u = t < 0.22 ? 1 : 0, v = Math.hypot(p.vx, p.vz), di = v > 0.8, hx = di ? p.vx / v : Math.sin(p.face), hz = di ? p.vz / v : Math.cos(p.face); if (!u) { N.x = S.vx + hx * 7; N.z = S.vz + hz * 7; N.y = 0.9; } w = u ? 0.55 : 0.5; } }
-    if (cho && w > 0) N.gan = 1;
-    N.than = (w > 0.9 || moi) && w > 0 && state === 'play' && (!A || cho || moi) && !b.hands ? (cho ? 1 : moi ? 0.7 : p.isGK || p.kemT === gt ? 0.9 : 0.5) : 0;             // (v40) ngoái cả vai và thân trên về phía bóng: người sắp nhận ngoái hết mức, người khác một nửa
+    if (cho && w > 0) { N.gan = 1; const v = Math.hypot(b.vx, b.vz), t = v > 0.5 ? Math.min(0.10, 0.45 * Math.hypot(B.x - S.vx, B.z - S.vz) / v) : 0; N.x += b.vx * t; N.z += b.vz * t; if (b.y > 0.4) N.y = Math.max(0.11, N.y + b.vy * t); }          // (v46) mắt đón trước quả bóng 0,1 giây
+    N.than = (w > 0.9 || moi) && w > 0 && state === 'play' && (!A || cho || moi) && !(b.hands && b.owner) ? (cho ? 1 : moi ? 0.7 : p.isGK || p.kemT === gt ? 0.9 : 0.5) : 0;             // (v40) ngoái cả vai và thân trên về phía bóng: người sắp nhận ngoái hết mức, người khác một nửa
     if (w > 0.9 && state !== 'play' && b.owner !== p) w = 0.6;                                          // lúc bóng chết: đầu vẫn hướng về bóng nhưng còn cử động riêng
+    N.chon = w > 0 && state === 'play' ? (cho && Math.hypot(b.x - S.rx, b.z - S.rz) < 7 ? 1 : moi ? 0.5 : 0) : 0;          // (v46) người sắp đỡ bóng: chọn đoạn chuyển động có người diễn đang ngoái đúng phía bóng tới
     N.w = w;
   }
   function ve(p, k, dt) {
@@ -1598,7 +1613,7 @@ const MUNG = (() => {
    ===================================================================== */
 const BL = (() => {
   const W = window, T = W.speechSynthesis, U = W.SpeechSynthesisUtterance; let giong = null, dang = null, cho = null, xong = -9, huy = -9, mo = false, hong = 0, matTieng = 0, tGiay = 0, biet = -1;
-  const lan = {}, banThang = new Map(); let h_ = 4321; const RN = () => { h_ = (h_ * 1664525 + 1013904223) >>> 0; return h_ / 4294967296; };          // ngẫu nhiên riêng, không đụng tới ngẫu nhiên của luật chơi
+  const lan = {}, banThang = new Map(), goiTen = new Map(); let h_ = 4321; const RN = () => { h_ = (h_ * 1664525 + 1013904223) >>> 0; return h_ / 4294967296; };          // ngẫu nhiên riêng, không đụng tới ngẫu nhiên của luật chơi
   const luc = () => performance.now() / 1000, chon = (ds) => { let i = Math.floor(RN() * ds.length); if (ds.length > 1 && ds.cu === i) i = (i + 1) % ds.length; ds.cu = i; return ds[i]; };
 
   /* ---------- giọng ---------- */
@@ -1626,7 +1641,7 @@ const BL = (() => {
   // o: uu mức ưu tiên · loai + cach: cùng loại câu thì cách nhau ít nhất mấy giây · nghi: phải im lặng mấy giây rồi mới nói · han: chờ tới lượt tối đa mấy giây · p: xác suất nói
   function doc(loi, o = {}) {
     if (!loi || !duoc()) return false; const uu = o.uu ?? 1, t = luc(); if (o.p != null && RN() > o.p) return false; if (o.loai && t - (lan[o.loai] ?? -99) < (o.cach ?? 0)) return false;
-    if (dang) { if (uu > dang.uu) { cho = null; ngat(); } else if (uu >= 2 || o.cho) { if (cho && cho.uu > uu) return false; cho = { loi, o, uu, han: t + (o.han ?? 3) }; if (o.loai) lan[o.loai] = t; return true; } else return false; } else if (t - xong < (o.nghi ?? (uu < 1 ? 1.1 : 0.3))) return false;
+    if (dang) { if (uu > dang.uu) { cho = null; ngat(); } else if (uu >= 2 || o.cho) { if (cho && cho.uu > uu) return false; cho = { loi, o, uu, han: t + (o.han ?? 3) }; if (o.loai) lan[o.loai] = t; return true; } else return false; } else if (uu < 2 && t - xong < (o.nghi ?? (uu < 1 ? 1.1 : 0.3))) return false;          // câu quan trọng (sút, cứu thua, bàn thắng) không bao giờ bị bỏ vì vừa nói xong câu trước
     if (o.loai) lan[o.loai] = t; phat(loi, o); return true;
   }
 
@@ -1638,27 +1653,27 @@ const BL = (() => {
   const C = {
     banNha: ['Vào! Vào rồi! {t} ghi bàn!', 'Vào! Một cú dứt điểm tuyệt vời của {t}!', 'Vào! Vào! Vào! {t} đã làm tung lưới đội bạn!', 'Bóng đã nằm trong lưới! {t} ghi bàn!', 'Không thể cản phá! {t} lập công!'],
     banKhach: ['Bóng vào lưới mất rồi. {t} ghi bàn cho {d}.', 'Tiếc quá! {t} đã đưa bóng vào lưới đội nhà.', '{t} ghi bàn. Đội nhà cần tập trung hơn!'],
-    cuuNha: ['Thủ môn {t} cản phá!', 'Cứu thua xuất sắc! {t} quá hay!', '{t} bay người đẩy bóng ra!', 'Tuyệt vời, {t} đã cứu đội nhà!'], cuuKhach: ['Thủ môn đội bạn cản được rồi!', 'Tiếc quá, thủ môn đã đẩy bóng ra!', 'Thủ môn bên kia chơi hay quá!'],
+    cuuNha: ['Thủ môn {t} cản phá!', 'Cứu thua xuất sắc! {t} quá hay!', '{t} bay người đẩy bóng ra!', 'Tuyệt vời, {t} đã cứu đội nhà!'], batNha: ['{t} ôm gọn bóng!', 'Thủ môn {t} bắt dính!', 'Bóng nằm gọn trong tay {t}!'], batKhach: ['Thủ môn đội bạn bắt được bóng!', 'Thủ môn bên kia ôm gọn bóng rồi!'], cuuKhach: ['Thủ môn đội bạn cản được rồi!', 'Tiếc quá, thủ môn đã đẩy bóng ra!', 'Thủ môn bên kia chơi hay quá!'],
     cot: ['Ôi! Bóng dội cột!', 'Trúng cột rồi! Tiếc quá!', 'Cột dọc đã cứu thua!'], truot: ['Bóng đi ra ngoài!', 'Chệch cột một chút thôi!', 'Tiếc quá, bóng không trúng đích!', 'Suýt nữa thì vào!'],
-    chan: ['{t} đã kịp chặn bóng!', 'Bóng bị chặn lại rồi!', 'Hậu vệ cản được cú sút!'], dau: ['{t} đánh đầu!', 'Cú đánh đầu của {t}!'], sut: ['{t} sút!', '{t} dứt điểm!', 'Cú sút của {t}!'], cuop: ['{t} đoạt lại bóng!', 'Pha cướp bóng rất hay của {t}!', '{t} lấy được bóng rồi!'], qua: ['{t} qua người rồi!', 'Động tác giả tuyệt đẹp của {t}!', '{t} khéo quá!'],
+    chan: ['{t} đã kịp chặn bóng!', 'Bóng bị chặn lại rồi!', 'Hậu vệ cản được cú sút!'], dau: ['{t} đánh đầu!', 'Cú đánh đầu của {t}!'], coBong: ['{t} có bóng.', 'Bóng trong chân {t}.', '{t} dẫn bóng lên.', '{t} đang giữ bóng.'], sut: ['{t} sút!', '{t} dứt điểm!', 'Cú sút của {t}!'], cuop: ['{t} đoạt lại bóng!', 'Pha cướp bóng rất hay của {t}!', '{t} lấy được bóng rồi!'], qua: ['{t} qua người rồi!', 'Động tác giả tuyệt đẹp của {t}!', '{t} khéo quá!'],
     dai: ['Đường chuyền dài lên phía trên!', 'Bóng được phất lên!', '{t} chuyền dài!'], khe: ['{t} chọc khe!', 'Đường chuyền vượt tuyến của {t}!'], tat: ['{t} tạt bóng vào!', 'Bóng được tạt vào trong!'], goc: ['Phạt góc cho {d}.', '{D} được hưởng phạt góc.'],
-    bien: ['Ném biên cho {d}.', 'Bóng ra biên.'], loi: ['Phạm lỗi! {a} đã phạm lỗi với {t}.', 'Trọng tài thổi phạt {a}.', '{t} bị phạm lỗi.'], den: ['Phạt đền! Trọng tài chỉ tay vào chấm phạt đền!'], vang: ['Thẻ vàng cho {a}!', '{a} nhận thẻ vàng.'], do_: ['Thẻ đỏ! {a} phải ra ngoài một phút!'],
+    bien: ['{N} biên cho {d}.', 'Bóng ra biên.'], loi: ['Phạm lỗi! {a} đã phạm lỗi với {t}.', 'Trọng tài thổi phạt {a}.', '{t} bị phạm lỗi.'], den: ['Phạt đền! Trọng tài chỉ tay vào chấm phạt đền!'], vang: ['Thẻ vàng cho {a}!', '{a} nhận thẻ vàng.'], do_: ['Thẻ đỏ! {a} phải ra ngoài một phút!'],
     vv: ['Việt vị! {t} đã đứng dưới hàng thủ.', 'Việt vị rồi!'], ep: ['{D} đang ép sân.', '{D} đang tấn công liên tục.'], giuLau: ['{D} đang phối hợp rất nhịp nhàng.', 'Những đường chuyền rất chính xác của {d}.', '{D} giữ bóng rất tốt.'],
     ranh: ['Các bạn nhỏ trên khán đài cổ vũ rất nhiệt tình.', 'Hai đội đá rất quyết tâm.', 'Trận đấu đang rất sôi nổi.', 'Cố lên các bạn ơi!'], lu: ['{D} chuẩn bị sút luân lưu.'],
   };
-  const dien = (k, p, d, a) => chon(C[k]).replace(/\{t\}/g, ten(p)).replace(/\{a\}/g, ten(a)).replace(/\{d\}/g, d === undefined ? '' : doi(d)).replace(/\{D\}/g, d === undefined ? '' : Hoa(doi(d)));
+  const dien = (k, p, d, a) => chon(C[k]).replace('{N}', TI ? 'Ném' : 'Đá').replace(/\{t\}/g, ten(p)).replace(/\{a\}/g, ten(a)).replace(/\{d\}/g, d === undefined ? '' : doi(d)).replace(/\{D\}/g, d === undefined ? '' : Hoa(doi(d)));
 
   /* ---------- sự kiện của trận ---------- */
   let cuSut = null, chuoi = 0, doiBong = -1, chuCu = null, phut1 = false, giay10 = false, ranh = 0;
   const su = {
-    batDau() { banThang.clear(); phut1 = giay10 = false; chuoi = 0; chuCu = null; doc(chon([`Xin chào các bạn! Trận đấu giữa ${doi(0)} và ${doi(1)} trên ${SANC[settings.venue] || 'sân bóng'} bắt đầu!`, `Trận đấu bắt đầu! ${Hoa(doi(0))} gặp ${doi(1)} trên ${SANC[settings.venue] || 'sân bóng'}.`]), { uu: 3 }); },
+    batDau() { banThang.clear(); goiTen.clear(); phut1 = giay10 = false; chuoi = 0; chuCu = null; doc(chon([`Xin chào các bạn! Trận đấu giữa ${doi(0)} và ${doi(1)} trên ${SANC[settings.venue] || 'sân bóng'} bắt đầu!`, `Trận đấu bắt đầu! ${Hoa(doi(0))} gặp ${doi(1)} trên ${SANC[settings.venue] || 'sân bóng'}.`]), { uu: 3 }); },
     hiep2() { phut1 = giay10 = false; doc('Hiệp hai bắt đầu. Hai đội đã đổi sân.', { uu: 3 }); },
     ban(o) { cuSut = null;          // o: đội ghi bàn, người ghi bàn, phản lưới
       const n = o.p && !o.own ? (banThang.set(o.p, (banThang.get(o.p) || 0) + 1), banThang.get(o.p)) : 0;
       doc(o.own ? `Phản lưới nhà! ${o.p ? 'Bóng chạm ' + ten(o.p) + ' đi vào lưới.' : ''}` : dien(o.doi ? 'banKhach' : 'banNha', o.p, o.doi), { uu: 5, cao: o.doi ? 0.98 : 1.22, nhanh: o.doi ? 1.05 : 1.16 }); if (pso) return;
       const them = o.doi === 0 && n === 2 ? `Cú đúp cho ${ten(o.p)}! ` : o.doi === 0 && n === 3 ? `Hát trích! ${ten(o.p)} đã có ba bàn thắng! ` : o.doi === 0 && n > 3 ? `${ten(o.p)} đã ghi ${so(n)} bàn rồi! ` : ''; doc(them + tiSo(o.doi), { uu: 4, han: 9, cho: true });
     },
-    cuu(o) { const c = cuSut; cuSut = null; if (!c || gt - c.t > 2.6 || c.p.team === o.p.team) return; doc(dien(o.p.team ? 'cuuKhach' : 'cuuNha', o.p), { uu: 3, loai: 'cuu', cach: 1.5, cao: 1.12 }); }, cot() { if (!cuSut || gt - cuSut.t > 2.6) return; cuSut = null; doc(dien('cot'), { uu: 3, loai: 'cot', cach: 2, cao: 1.14 }); }, truot(o) { const c = cuSut; cuSut = null; if (!c || gt - c.t > 2.8 || c.p.t.dir !== o.s) return; doc(dien('truot'), { uu: 2, loai: 'truot', cach: 4, p: 0.85 }); },
+    cuu(o) { const c = cuSut; cuSut = null; if (!c || gt - c.t > 2.6 || c.p.team === o.p.team) return; doc(dien((o.bat ? 'bat' : 'cuu') + (o.p.team ? 'Khach' : 'Nha'), o.p), { uu: 3, loai: 'cuu', cach: 1.5, cao: 1.12 }); }, cot() { if (!cuSut || gt - cuSut.t > 2.6) return; cuSut = null; doc(dien('cot'), { uu: 3, loai: 'cot', cach: 2, cao: 1.14 }); }, truot(o) { const c = cuSut; cuSut = null; if (!c || gt - c.t > 2.8 || c.p.t.dir !== o.s) return; doc(dien('truot'), { uu: 2, loai: 'truot', cach: 4, p: 0.85 }); },
     chan(o) { const c = cuSut; if (!c || gt - c.t > 1.6 || c.p.team === o.p.team || o.p.isGK) return; cuSut = null; doc(dien('chan', o.p), { uu: 2, loai: 'chan', cach: 4, p: 0.8 }); },
     dau(o) { cuSut = { p: o.p, t: gt }; doc(dien('dau', o.p), { uu: 2, loai: 'sut', cach: 2, nhanh: 1.25, cao: 1.12 }); },
     sut(o) { cuSut = { p: o.p, t: gt }; doc(dien('sut', o.p), { uu: 2, loai: 'sut', cach: 2, nhanh: 1.28, cao: 1.12, p: o.p.team ? 0.6 : 0.9 }); }, cuop(o) { doc(dien('cuop', o.p), { uu: 1, loai: 'cuop', cach: 7, p: o.p.team ? 0.3 : 0.75 }); }, qua(o) { doc(dien('qua', o.p), { uu: 1, loai: 'qua', cach: 4, cao: 1.1 }); },
@@ -1672,7 +1687,7 @@ const BL = (() => {
   // gọi mỗi khung hình: gọi tên người có bóng, nhận xét lúc rảnh, báo sắp hết giờ, gỡ kẹt khi giọng đọc không báo đã xong
   function nhip(dt) {
     tGiay += dt; if (tGiay < 0.2) return; const q = tGiay; tGiay = 0; if (dang && luc() > dang.het + 2) { if (!dang.noi) hong++; ngat(); xong = luc(); tiep(); } if (!duoc() || state !== 'play' || paused) return;
-    const o = ball.owner; if (o && o !== chuCu) { chuoi = doiBong === o.team ? chuoi + 1 : 1; doiBong = o.team; chuCu = o; if (!o.isGK) { if (chuoi === 5) doc(dien('giuLau', null, o.team), { uu: 1, loai: 'giuLau', cach: 20 }); else doc(ten(o) + '.', { uu: 0, loai: 'ten', cach: 1.6, nhanh: 1.2, p: o.team ? 0.45 : 0.75 }); } }
+    const o = ball.owner; if (o && o !== chuCu) { chuoi = doiBong === o.team ? chuoi + 1 : 1; doiBong = o.team; chuCu = o; if (!o.isGK) { if (chuoi === 5) doc(dien('giuLau', null, o.team), { uu: 1, loai: 'giuLau', cach: 20 }); else if (luc() - (goiTen.get(o) ?? -99) > 11) { const c = RN() < 0.3; if (doc(c ? dien('coBong', o) : ten(o) + '.', { uu: 0, loai: 'ten', cach: 2.2, nhanh: 1.2, p: o.team ? 0.3 : 0.6 })) goiTen.set(o, luc()); } } }
     if (!pso) { if (!phut1 && clock < 60 && halfLen() > 70) { phut1 = true; doc(`Còn một phút nữa là hết hiệp ${half === 1 ? 'một' : 'hai'}!`, { uu: 2, han: 6 }); } else if (!giay10 && clock < 11 && clock > 4) { giay10 = true; doc('Chỉ còn mười giây!', { uu: 2 }); } }
     ranh = dang ? 0 : ranh + q; if (ranh > 9) { ranh = 0; const u = ball.x * teams[0].dir, d = o ? o.team : -1; if (d >= 0 && (d ? -u : u) > HL * 0.35) doc(dien('ep', null, d), { uu: 1, loai: 'ranh', cach: 16 }); else doc(dien('ranh'), { uu: 1, loai: 'ranh', cach: 24, p: 0.6 }); }
   }
@@ -1934,7 +1949,7 @@ const OLD_DEFAULT_SETS = [['Hải', 'Đức', 'Khôi', 'An', 'Minh'], ['Hải', 
 const DEFAULT_NAMES = ['Sỹ Cường', 'Triều Phong', 'Quang Vinh', 'Hoàng Nam', 'Ông Dù', 'Minh Khang', 'Minh Đức', 'Gia Bảo', 'Tuấn Kiệt', 'Đăng Khoa', 'Nhật Minh'];
 const TRAITS = ['bắt bóng giỏi', 'cướp bóng giỏi', 'chạy nhanh', 'chuyền chuẩn', 'sút mạnh', 'tranh bóng chắc', 'chạy khắp sân', 'đánh đầu tốt', 'kèm người chặt', 'giữ nhịp', 'dứt điểm nhanh'];
 // Kho tên ngẫu nhiên cho đội bạn (tách tên bạn nam / bạn nữ để khớp kiểu tóc)
-const BOY_NAMES = ['Tuấn', 'Hùng', 'Long', 'Phúc', 'Quân', 'Huy', 'Duy', 'Thành', 'Vinh', 'Hoàng', 'Lâm', 'Khang', 'Kiên', 'Tùng', 'Đạt', 'Trung', 'Sơn', 'Hiếu', 'Bình', 'Phong'];
+const BOY_NAMES = ['Tuấn', 'Hùng', 'Long', 'Phúc', 'Quân', 'Huy', 'Duy', 'Thành', 'Vinh', 'Hoàng', 'Lâm', 'Khang', 'Kiên', 'Tùng', 'Đạt', 'Trung', 'Sơn', 'Hiếu', 'Bình', 'Phong', 'Dũng', 'Hải', 'Bách', 'Khôi', 'Thắng', 'Toàn', 'Việt', 'Đông', 'Tâm', 'Nhân', 'Thái', 'Trí'];
 const GIRL_NAMES = ['Linh', 'Mai', 'Ngọc', 'Vy', 'Hà', 'Trang', 'Thư', 'Chi', 'Nhi', 'My', 'Hân', 'Anh'];
 const settings = { home: 'Đội Times', away: 'Đội Bạn', kit: 'timesdo', aoTu: null, level: 'easy', minutes: 5, hints: true, autoRun: true, intro: true, seenGuide: false, fouls: true, gfx: 'auto', may: 'vua', nut: 'gon', replay: true, names: DEFAULT_NAMES.slice(), girls: DEFAULT_NAMES.map(() => false),
   mode: 'f5', form7: '2-3-1', form11: '4-4-2', style: 'bal', vietVi: true };
@@ -2498,7 +2513,7 @@ function buildReferee() {
   REF.mesh.position.set(0, -0.20, 0.02); REF.mesh.visible = false; REF.k.bones[14].add(REF.mesh);
   REF.sh = addShadow(0.9);
 }
-function refReset() { REF.x = 0; REF.z = -LON(9.5, 7.5, 5.5); REF.vx = REF.vz = 0; REF.card = null; REF.cardP = null; if (REF.mesh) REF.mesh.visible = false; }
+function refReset() { REF.goc = null; REF.x = 0; REF.z = -LON(9.5, 7.5, 5.5); REF.vx = REF.vz = 0; REF.card = null; REF.cardP = null; if (REF.mesh) REF.mesh.visible = false; }
 function refStep(dt) {
   if (!REF.k) return;
   const b = ball, showing = REF.card && gt - REF.cardT < CARD_SHOW && REF.cardP;
@@ -2508,7 +2523,10 @@ function refStep(dt) {
     tx = p.x + dx / d * 2.2; tz = p.z + dz / d * 2.2; spd = 5.5;
   } else if (pso) { tx = HL - LON(14, 12, 8.5); tz = F11 ? -8 : -4.5; spd = 3; }   // đá luân lưu: đứng cạnh vòng cấm
   else if (state === 'kickoff' || state === 'half' || state === 'end') { tx = 0; tz = -LON(9.5, 7.5, 5.5); spd = F11 ? 4.5 : 3; }
-  else {
+  else if ((state === 'setpiece' && setp && setp.type === 'corner') || (b.owner && b.owner.setUntil > gt && b.owner.setType === 'corner') || (REF.goc && state === 'play' && gt - REF.goc.t < 2.6 && gt >= REF.goc.t && b.x * REF.goc.s > HL * 0.35)) {
+    // (v46) PHẠT GÓC: trọng tài đứng ở góc ngoài vòng cấm phía bên kia, nhìn được cả người đá lẫn đám đông. Trước đây cứ bám theo bóng nên đứng lẫn vào giữa các cầu thủ trước gôn
+    if (Math.abs(b.x) > HL - 1.5 && Math.abs(b.z) > HW - 2.5) REF.goc = { t: gt, s: Math.sign(b.x), z: Math.sign(b.z) || 1 }; const g = REF.goc || { s: Math.sign(b.x) || 1, z: Math.sign(b.z) || 1 }; tx = g.s * (HL - LON(19, 13, 9.5)); tz = -g.z * LON(13, 9.5, 6.8); spd = LON(6.3, 5.8, 5.5);
+  } else {
     const side = b.z > 0 ? -1 : 1;
     tx = clamp(b.x * 0.82, -HL + 4, HL - 4); tz = clamp(b.z + side * LON(10.5, 8, 6.5), -HW + 1, HW - 1);
   }
@@ -2629,8 +2647,9 @@ function rebuildPlayerKid(p) {
 function assignNames(randomizeAway = true) {
   teams[0].players.forEach((p) => { p.name = cleanName(settings.names[p.idx]) || DEFAULT_NAMES[p.idx]; });
   if (randomizeAway) {
-    const boys = shuffle(BOY_NAMES);
-    for (const p of teams[1].players) p.name = boys.pop();     // (v21) đội bạn: chỉ tên bạn nam
+    // (v46) bỏ tên trùng với bất kỳ chữ nào trong tên đội nhà (Quang Vinh – Vinh, Minh Khang – Khang): nghe bình luận và nhìn lưng áo không bị lẫn hai đội
+    const nha = new Set(teams[0].players.flatMap((p) => p.name.toLowerCase().split(/\s+/))), boys = shuffle(BOY_NAMES.filter((n) => !nha.has(n.toLowerCase())));
+    for (const p of teams[1].players) p.name = boys.pop() || BOY_NAMES[p.idx % BOY_NAMES.length];     // (v21) đội bạn: chỉ tên bạn nam
   }
   for (const p of allPlayers) setBackName(p);
 }
@@ -2901,7 +2920,7 @@ function rollSpeedFor(d, vArr) {
 // CHUYỀN SỆT tới điểm (tx, tz), bóng tới nơi còn vArr m/s. Trả về thời gian bóng lăn tới.
 function passTo(p, tx, tz, vArr, receiver = null, opt = {}) {
   if (DT.hoan(p, passTo, [p, tx, tz, vArr, receiver, opt], { kieu: 'chuyen', tx, tz, rc: receiver, dich: 1 })) return 1;   // (v33) ra lệnh trước, chân chạm bóng mới đá
-  const b = ball;
+  const b = ball; if (opt.kheCon) BL.su('khe', { p });
   // (v37) từ lúc bấm tới lúc chân chạm bóng mất khoảng 0,3 giây, đối thủ đã đổi chỗ: tính lại đường chuyền, đổi hướng tối đa 25° (chân đang vung không bẻ thêm được)
   if (opt.kh !== undefined && receiver && !demo) { const k = keHoachChuyen(p, receiver), a0 = Math.atan2(tx - b.x, tz - b.z); let a = Math.atan2(k.tx - b.x, k.tz - b.z) - a0; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 0.44) { tx = k.tx; tz = k.tz; vArr = passArrW(k.d, k.va, opt.kh); } }
   // (v44) máy cũng vậy: từ lúc quyết định tới lúc chạm bóng người nhận đã chạy thêm 1–3 m. Tính lại theo chỗ bạn ấy đang chạy, giữ nguyên sai số chuyền của từng mức độ
@@ -2909,7 +2928,7 @@ function passTo(p, tx, tz, vArr, receiver = null, opt = {}) {
     const m = opt.may, dir = p.t.dir, oppT = teams[1 - p.team]; let nx, nz, nv, na = null, k = keHoachChuyen(p, receiver);
     if (m.khe) {          // chọc khe: vào khoảng trống trước mặt bạn đang băng lên; khoảng trống đã bị bịt thì nhả vào chân
       nx = clamp(receiver.x + dir * 3.2 + receiver.vx * 0.35, -HL + 2, HL - 1.6); nz = clamp(receiver.z + receiver.vz * 0.6, -HW + 1, HW - 1); nv = 3.8; const d = Math.hypot(nx - b.x, nz - b.z), v0 = clamp(rollSpeedFor(d, nv), 3, 24), sf = passSafety(p, nx, nz, (v0 + nv) / 2, receiver, oppT);
-      if (sf >= 0.4 || sf >= k.safe - 0.15) { k = null; na = { x: nx, z: nz }; }
+      if (sf >= 0.4 || sf >= k.safe - 0.15) { k = null; na = { x: nx, z: nz }; BL.su('khe', { p }); }
     }
     if (k) { nx = k.tx; nz = k.tz; nv = Math.max(k.va, passArrive(k.d)); }
     const a0 = Math.atan2(tx - b.x, tz - b.z); let a = Math.atan2(nx - b.x, nz - b.z) - a0; a = Math.atan2(Math.sin(a), Math.cos(a)); const c = clamp(a, -0.5, 0.5), D = Math.hypot(nx - b.x, nz - b.z); if (Math.abs(a) < 1.0) { tx = b.x + Math.sin(a0 + c) * D + m.ex; tz = b.z + Math.cos(a0 + c) * D + m.ez; vArr = nv; opt = Object.assign({}, opt, { aim: na }); }
@@ -2939,7 +2958,7 @@ function leadPass(p, r, vArr, frac = 0.6) {
 const lobApex = (d) => clamp(1.6 + d * 0.13, 2.3, 4.6);
 // CHUYỀN BỔNG đón đầu người đang chạy
 function lobLead(p, r, frac = 0.6, flat = 1) {
-  const b = ball; if (dist2(p, r) > LON(24, 16, 12)) BL.su('dai', { p });
+  const b = ball;
   let tx = r.x, tz = r.z;
   for (let k = 0; k < 2; k++) {
     const d = Math.hypot(tx - b.x, tz - b.z), T = solveLob(d, lobApex(d) * flat, b.y, -22).T;
@@ -2951,6 +2970,7 @@ function lobLead(p, r, frac = 0.6, flat = 1) {
 // Bóng xoáy ngang thì chỉnh hướng đá ban đầu lệch ngược chiều cong để bóng cong về đúng điểm ngắm.
 function shootAt(p, tx, tz, v, yWant, opt = {}) {
   if (!opt.head && !opt.hand && DT.hoan(p, shootAt, [p, tx, tz, v, yWant, opt], { kieu: 'sut', tx, tz, rc: opt.receiver || null, dich: opt.receiver ? 1 : 0 })) return;
+  if (!opt.receiver && !opt.head && !opt.hand && Math.abs(tx) > HL - 0.6) BL.su('sut', { p });          // (v46) bình luận viên chỉ báo khi chân đã chạm bóng
   const b = ball, top = opt.top || 0, side = opt.side || 0;
   const dx = tx - b.x, dz = tz - b.z, d0 = Math.hypot(dx, dz) || 1;
   let ux = dx / d0, uz = dz / d0, d = d0, sol = solveElev(v, b.y, d, yWant, top, side);
@@ -2976,7 +2996,7 @@ function curlAim(ox, oz, d0, sol, solve) {
 //  chọn góc nâng để bóng đi 5 m ở độ cao 2,05 m (qua đầu hàng rào đang bật nhảy); nếu tới vạch cầu môn vẫn còn cao
 //  quá 1,75 m (vượt xà) thì tăng độ xoáy lên và giảm tốc độ rồi thử lại. Lực giữ nút (c) quyết định tốc độ 13–16,5 m/s.
 function dipShot(p, tz, c) {
-  if (DT.hoan(p, dipShot, [p, tz, c], { kieu: 'sut', tx: p.t.dir * HL, tz })) return;
+  if (DT.hoan(p, dipShot, [p, tz, c], { kieu: 'sut', tx: p.t.dir * HL, tz })) return; BL.su('sut', { p });
   const b = ball, gx = p.t.dir * HL;
   const dx = gx - b.x, dz = tz - b.z, d0 = Math.hypot(dx, dz) || 1, ox = dx / d0, oz = dz / d0;
   // Cong về phía điểm ngắm so với giữa khung thành: ngắm lệch về bên nào thì xoáy cong về bên đó
@@ -3058,7 +3078,7 @@ function kick(p, tx, tz, speed, lift, receiver = null, opt = {}) {
 // lòng bàn chân (bóng "treo", rơi xuống ít nảy). Vận tốc tìm bằng bay thử (solveLob). Trả về thời gian bay.
 function lobTo(p, tx, tz, receiver, flat = 1) {
   if (DT.hoan(p, lobTo, [p, tx, tz, receiver, flat], { kieu: 'bong', tx, tz, rc: receiver || null, dich: 1 })) return 1.5;
-  const b = ball, d = Math.hypot(tx - b.x, tz - b.z), top = -22;
+  const b = ball, d = Math.hypot(tx - b.x, tz - b.z), top = -22; if (receiver && d > LON(24, 16, 12) && p.setType !== 'corner') BL.su('dai', { p });
   const s = solveLob(d, lobApex(d) * flat, b.y, top);
   kick(p, tx, tz, s.vh, s.vy, receiver, { aim: { x: tx, z: tz }, lob: true, spin: { top, side: 0 } });
   return s.T;
@@ -3579,6 +3599,8 @@ function chayTiet(p, x, z, vmax, gap) {
   const d = Math.hypot(x - p.x, z - p.z), v0 = Math.hypot(p.vx, p.vz);
   if (!p.dangDi && v0 < 0.9) { if (d < 2.0 - 1.5 * gap) { p.dvx = p.dvz = 0; return; } p.dangDi = true; } else p.dangDi = true;
   if (d < 0.35) { p.dangDi = false; p.dvx = p.dvz = 0; return; }
+  // (v46) chỗ mới ở ngay gần mà phải quay ngược lại mới tới: dừng luôn tại đây, không lùi vài bước. Trước đây người lùi nửa mét trong dáng đứng im, nhìn như trôi
+  if (v0 > 0.3 && d < 1.9 - 1.7 * gap && ((x - p.x) * p.vx + (z - p.z) * p.vz) < 0.35 * v0 * d) { p.dangDi = false; p.dvx = p.dvz = 0; return; }
   let v = d < 3.0 ? 1.55 : d < 6.5 * FK ? 2.6 : d < 10 * FK ? 3.4 : vmax; v = Math.min(vmax, v + (vmax - v) * gap);
   if (!p.nhip || gt > (p.nhipT || 0) || v > p.nhip + 1.2 || (v < p.nhip && d < 1.2)) { p.nhip = v; p.nhipT = gt + 0.6; }
   moveTo(p, x, z, p.nhip);
@@ -3658,10 +3680,11 @@ function chase(p, L) {
 
 function cover(p, L) {
   // Bọc lót: đứng giữa bóng và khung thành nhà, cách bóng ~3 m
-  const gx = -p.t.dir * HL, b = ball;
-  let nx = gx - b.x, nz = -b.z; const n = Math.hypot(nx, nz) || 1; nx /= n; nz /= n;
-  const N = nhuong(p.t.idx), k = p.t.idx === 0 ? 3.5 : N ? 3 + N.xa * 0.6 : 3;
-  moveTo(p, b.x + nx * k, b.z + nz * k, L.speed);
+  // (v46) tính theo chỗ bóng sẽ tới sau 0,45 giây và đứng xa thêm một chút: trước đây người dắt bóng vừa đi tới là người bọc lót đã ở sát bên người áp sát, hai bạn dồn vào một chỗ
+  const gx = -p.t.dir * HL, b = ball, o = b.owner, X = b.x + (o ? o.vx * 0.45 : 0), Z = b.z + (o ? o.vz * 0.45 : 0);
+  let nx = gx - X, nz = -Z; const n = Math.hypot(nx, nz) || 1; nx /= n; nz /= n;
+  const N = nhuong(p.t.idx), k = Math.min(n * 0.7, (p.t.idx === 0 ? 3.6 : N ? 3.1 + N.xa * 0.6 : 3.1) * LON(1.25, 1.15, 1));
+  moveTo(p, X + nx * k, Z + nz * k, L.speed);
 }
 
 function pickPassTarget(p, forwardOnly, maxD = F11 ? 32 : 24) {
@@ -3707,7 +3730,7 @@ function doPass(p, r) {
 const STAT = { att: 0, sv: 0, shots: 0, goals: 0, drib: 0, head: 0 };
 window.__stat = STAT;
 function aiShoot(p) {
-  STAT.shots++; matchStats.shots[p.team]++; BL.su('sut', { p });
+  STAT.shots++; matchStats.shots[p.team]++;
   const t = p.t, L = t.ai, dir = t.dir, gk = teams[1 - t.idx].players[0];
   const side = gk.z > 0.3 ? -1 : gk.z < -0.3 ? 1 : (Math.random() < 0.5 ? -1 : 1);   // sút vào góc xa thủ môn
   const tz = side * rand(0.5, GOAL_HW - 0.35) + gauss() * L.aimErr * 0.7;
@@ -3860,7 +3883,7 @@ function bestPassOption(p) {
 function execPass(p, opt) {
   const e = p.t.ai.passErr ?? 0.5; if (window.__cpN) window.__cpN.push({ s: +opt.safe.toFixed(2), d: +opt.d.toFixed(1), k: opt.through ? 1 : 0, f: +((opt.x - p.x) * p.t.dir).toFixed(1), t: +gt.toFixed(2), doi: p.team, n: opt.r.name, x: p.x, z: p.z, ox: opt.x, oz: opt.z });
   const k = (opt.through ? 0.6 : 1) * Math.min(1, 0.35 + opt.d / 15), ex = gauss() * e * k, ez = gauss() * e * k;          // (v44) chuyền gần thì lệch ít hơn chuyền xa
-  if (opt.through) BL.su('khe', { p }); if (opt.through) { passTo(p, opt.x + ex, opt.z + ez, 3.5, opt.r, { aim: { x: opt.x, z: opt.z }, may: { khe: true, ex, ez } }); return; }
+  if (opt.through) { passTo(p, opt.x + ex, opt.z + ez, 3.5, opt.r, { aim: { x: opt.x, z: opt.z }, may: { khe: true, ex, ez } }); return; }
   passTo(p, opt.x + ex, opt.z + ez, passArrive(opt.d), opt.r, { may: { khe: false, ex, ez } });     // phương án đã kiểm tra đường sệt an toàn
 }
 // Chuyền bổng có an toàn không: người nhận tới điểm rơi kịp trước mọi đối thủ (bóng bay ~1,5 s nên đối thủ có thời gian)
@@ -3877,8 +3900,10 @@ const chayRong = (t) => demo || t.idx === 0 || settings.level !== 'easy';
 function supportSpot(p, carrier) {
   // (v45) chọn xong thì theo chỗ ấy 1,1–2 giây; chỉ chọn lại sớm khi đường nhận bóng vừa bị chắn. Trước đây 0,5–0,9 giây lại chọn lại nên cứ chạy tới chạy lui
   if (p.spot && gt < p.spotUntil && p.spotFor === carrier) {
-    if (gt < (p.spotXet || 0)) return p.spot; p.spotXet = gt + 0.35; const q = p.spot, dx = q.x - carrier.x, dz = q.z - carrier.z, d2 = dx * dx + dz * dz || 1; let chan = false;
-    for (const o of teams[1 - p.t.idx].players) { const u = clamp(((o.x - carrier.x) * dx + (o.z - carrier.z) * dz) / d2, 0, 1); if (u > 0.08 && Math.hypot(carrier.x + dx * u - o.x, carrier.z + dz * u - o.z) < 0.8) { chan = true; break; } } if (!chan || gt - (p.spotTu || 0) < 0.6) return p.spot;
+    // (v46) người dắt bóng đang đi tới đúng chỗ mình đứng (còn dưới 3 m trong 0,7 giây nữa) thì tản ra chỗ khác, không đứng chờ cho tới lúc dồn cục quanh bóng
+    const toiGan = gt - (p.spotTu || 0) > 0.4 && Math.hypot(p.spot.x - carrier.x - carrier.vx * 0.7, p.spot.z - carrier.z - carrier.vz * 0.7) < LON(3.6, 3.2, 2.8);
+    if (!toiGan && gt < (p.spotXet || 0)) return p.spot; p.spotXet = gt + 0.35; const q = p.spot, dx = q.x - carrier.x, dz = q.z - carrier.z, d2 = dx * dx + dz * dz || 1; let chan = false;
+    for (const o of teams[1 - p.t.idx].players) { const u = clamp(((o.x - carrier.x) * dx + (o.z - carrier.z) * dz) / d2, 0, 1); if (u > 0.08 && Math.hypot(carrier.x + dx * u - o.x, carrier.z + dz * u - o.z) < 0.8) { chan = true; break; } } if (!toiGan && (!chan || gt - (p.spotTu || 0) < 0.6)) return p.spot;
   }
   const t = p.t, dir = t.dir, oppT = teams[1 - t.idx], opp = oppT.players, st = styleOf(t);
   const [fx, fz] = formationPos(p);
@@ -3903,7 +3928,7 @@ function supportSpot(p, carrier) {
     const len = nha && lane === 0 && (x - carrier.x) * dir > 2.5 && d > 4 && d < LON(24, 16, 13);                                    // đứng đây thì con chuyền lên được
     let crowd = 0; for (const r of t.players) if (r !== p && r !== carrier && !r.isGK && Math.hypot(r.x - x, r.z - z) < 3.5) crowd++;
     // lối kiểm soát: đứng gần người có bóng (≤ 10 m) để có đường chuyền ngắn; lối phản công: thưởng nhiều cho chạy lên trước
-    const distPen = d < 4 ? (4 - d) * 0.5 : d > st.near ? (d - st.near) * 0.3 : 0;
+    const dn = Math.min(d, Math.hypot(x - carrier.x - carrier.vx * 0.7, z - carrier.z - carrier.vz * 0.7)), GM = LON(5.6, 4.8, 4.2), distPen = dn < GM ? (GM - dn) * 0.9 : d > st.near ? (d - st.near) * 0.3 : 0;
     const sc = Math.min(open, 5) * 0.55 - lane * 2.2 - crowd * 1.5 + (x - carrier.x) * dir * st.fwdRun - distPen
       + shotQuality(x, z, dir, oppT) * 2 + rand(0, 0.4) + (len ? (tren ? 1.6 : 0.3) : 0) - (k > 9 && k < 19 ? Math.hypot(x - p.x, z - p.z) * 0.10 : 0) + (k > 18 ? 1.1 : 0) + (k < 0 ? 0.9 - Math.hypot(x - p.x, z - p.z) * 0.03 : -Math.hypot(x - p.x, z - p.z) * 0.05);
     if (sc > bs) { bs = sc; best = { x, z, len, bat: k > 18 }; }
@@ -4306,7 +4331,8 @@ function updateHuman(p, dt) {
   if (m < 0.15) { mx = 0; mz = 0; m = 0; }
   // (v19d) góc máy sau lưng người đá phạt / phạt đền: cần điều khiển đổi theo hướng nhìn của máy quay – đẩy lên = đi theo
   // hướng máy quay đang nhìn (f), sang phải = sang phải màn hình (f × trục đứng); lúc máy quay đang lướt thì đổi dần theo kcW
-  if (kcW > 0.001 && kc && m > 0) {
+  if (cuHuong) { const a = Math.atan2(mz, mx) - cuHuong.a; if (m < 0.15 || gt > cuHuong.t || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 0.5) cuHuong = null; else { const sx = mx, sz = mz; mx = -sz * cuHuong.fx - sx * cuHuong.fz; mz = -sz * cuHuong.fz + sx * cuHuong.fx; } }
+  else if (kcW > 0.001 && kc && m > 0) {
     let fx = kc.ux * kcW, fz = -(1 - kcW) + kc.uz * kcW; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
     const sx = mx, sz = mz; mx = -sz * fx - sx * fz; mz = -sz * fz + sx * fx;
   }
@@ -4667,7 +4693,7 @@ function humanShoot(p, c) {
   }
   if (p.setUntil > gt && p.setType === 'fk' && p.fkWall) {
     // Đá phạt có hàng rào: SÚT VÒNG qua hàng rào tới đúng góc vòng ngắm
-    dipShot(p, input.aimZ + gauss() * 0.12, c); matchStats.shots[0]++; BL.su('sut', { p });
+    dipShot(p, input.aimZ + gauss() * 0.12, c); matchStats.shots[0]++;
     if (c > 0.6) Sound.whoosh();
     return;
   }
@@ -4689,9 +4715,9 @@ function humanShoot(p, c) {
   const yWant = clamp(0.25 + 1.25 * c + rand(-1, 1.2) * F.shotSpread + run * across * F.shotSpread, 0.18, 2.1);
   // CỨA LÒNG (Z+D của FC Online): sút chếch góc về góc xa, lực vừa phải → bóng đi vòng ra ngoài tầm với của thủ môn rồi cong vào sát cột. Máy tự chọn, không cần thêm nút
   const xaG = tx === gxA && p.z * tz < -0.15 && Math.abs(p.z) > 1.8 && Math.abs(tz) > 0.7 && vd > 6.5 && c > 0.18 && c < 0.88;
-  if (xaG) { const cong = (A * tz > 0 ? 1 : -1) * rand(58, 70); shootAt(p, tx, tz, (13.6 + 5 * c) * p.shotMul, clamp(yWant, 0.45, 1.65), { side: cong, top: rand(-4, 4), cua: true }); matchStats.shots[0]++; BL.su('sut', { p }); Sound.whoosh(); showMsg('CỨA LÒNG!', '', 0.6); return; }
+  if (xaG) { const cong = (A * tz > 0 ? 1 : -1) * rand(58, 70); shootAt(p, tx, tz, (13.6 + 5 * c) * p.shotMul, clamp(yWant, 0.45, 1.65), { side: cong, top: rand(-4, 4), cua: true }); matchStats.shots[0]++; Sound.whoosh(); showMsg('CỨA LÒNG!', '', 0.6); return; }
   shootAt(p, tx, tz, (15 + 10 * c) * p.shotMul * (sup ? 1.12 : 1), yWant, { power: sup, top: rand(-10, 3) });
-  matchStats.shots[0]++; BL.su('sut', { p });
+  matchStats.shots[0]++;
   if (sup) { Sound.whoosh(); shake = 0.3; showMsg('SÚT SẤM SÉT!', '', 0.7); }
   else if (c > 0.6) Sound.whoosh();
   if (c < 0.3) showHint('power');
@@ -5014,7 +5040,7 @@ function humanThrough(p, w = 0) {
 function humanThroughTo(p, r, w = 0, plan = null) {
   const pl = plan || throughPlan(p, r, w);
   if (!pl) { humanPass(p, w); return; }
-  passTo(p, pl.tx, pl.tz, pl.va, pl.r, { aim: { x: pl.tx, z: pl.tz } });
+  passTo(p, pl.tx, pl.tz, pl.va, pl.r, { aim: { x: pl.tx, z: pl.tz }, kheCon: true });
   p.kickW = 0.5 + 0.5 * w;
   setControlled(pl.r);
 }
@@ -5049,7 +5075,7 @@ function oneTouch(p) {
   const gk = teams[1].players[0];
   const side = Math.abs(input.mz) > 0.3 ? Math.sign(input.mz) : (gk.z > 0 ? -1 : 1);
   shootAt(p, teams[0].dir * HL, side * rand(0.7, GOAL_HW - 0.4) + gauss() * 0.2, rand(19, 22) * p.shotMul, rand(0.3, 1.5), { top: rand(-8, 3) });
-  matchStats.shots[0]++; BL.su('sut', { p }); Sound.whoosh(); showMsg('SÚT 1 CHẠM!', '', 0.6);
+  matchStats.shots[0]++; Sound.whoosh(); showMsg('SÚT 1 CHẠM!', '', 0.6);
 }
 // Không cho mũi tên chỉ ra ngoài sân khi đá biên / phạt góc (đá bóng ra ngoài là mất lượt)
 function clampSetDir(p, ang) {
@@ -6012,7 +6038,7 @@ function aiSetKick(p) {
     const side = Math.random() < 0.5 ? -1 : 1, weak = Math.random() < 0.15 * (L.aimErr || 1);   // đôi khi sút non vào giữa
     shootAt(p, t.dir * HL, weak ? gauss() * 0.4 : side * rand(0.8, GOAL_HW - 0.3) + gauss() * L.aimErr * 0.4,
       (weak ? rand(11, 13) : rand(15, 19)) * (L.pow || 1), rand(0.25, 1.75), { top: rand(-8, 3) });
-    matchStats.shots[t.idx]++; BL.su('sut', { p }); return;
+    matchStats.shots[t.idx]++; return;
   }
   if (p.setType === 'fk') {
     const dg = Math.hypot(t.dir * HL - ball.x, ball.z);
@@ -6022,7 +6048,7 @@ function aiSetKick(p) {
       const side = gk.z > 0.2 ? -1 : gk.z < -0.2 ? 1 : (Math.random() < 0.5 ? -1 : 1);
       const tz = side * rand(0.6, GOAL_HW - 0.35) + gauss() * L.aimErr * 0.55;      // máy đá phạt không chuẩn như người
       if (p.fkWall) dipShot(p, tz, rand(0.1, 0.9)); else shootAt(p, t.dir * HL, tz, rand(15, 19) * (L.pow || 1), rand(0.3, 1.6), { top: rand(-8, 3) });
-      matchStats.shots[t.idx]++; BL.su('sut', { p }); return;
+      matchStats.shots[t.idx]++; return;
     }
   }
   const r = pickPassTarget(p, false) || nearestTeammate(p);
@@ -6454,8 +6480,9 @@ function mayPhatLai(R, d, bx, by, bz) {
   } else {
     // (v44) máy đặt ngoài cột dọc, sát vạch cầu môn, nhìn ngược ra chỗ người sút rồi lia theo bóng vào lưới. Trước đây máy nhìn ngang khung thành nên nửa giây đầu chỉ thấy sân trống,
     // không thấy ai sút, cuối cảnh bóng nằm im hơn một giây
-    if (!R.ben) { const [, , x0, z0] = huongSut(R), v = bongLuc(R.bt, R.T, _ru).z; R.ben = Math.abs(z0) > 2.5 ? -Math.sign(z0) : v >= 0 ? -1 : 1; const MA = [0, 0.35, 0.7, 1].map((q) => hinhLuc(R, R.T - 0.9 + q)), che = (b) => biChe(MA, s * (HL + 0.25), b * (GOAL_HW + 1.5), (G) => { bongLuc(R.bt, G.t, _rw); return [_rw.x, _rw.z]; }, null); if (che(R.ben) > che(-R.ben) + 0.8) R.ben = -R.ben; }
-    camPos.set(s * (HL + 0.25), 1.30, R.ben * (GOAL_HW + 1.5)); const u = clamp((s * bx - (HL - 5)) / 5, 0, 1); _rc.set(bx + (s * (HL + 0.2) - bx) * 0.15 * (1 - u), clamp(by * 0.5 + 0.5, 0.55, 1.5), bz * (1 - 0.15 * u)); cao = 2.9 + clamp(HL - s * bx, 0, 16) * 0.13; em = 7;
+    if (!R.ben) { const [, , x0, z0] = huongSut(R), v = bongLuc(R.bt, R.T, _ru).z; R.ben = Math.abs(z0) > 2.5 ? -Math.sign(z0) : v >= 0 ? -1 : 1; const MA = [0, 0.35, 0.7, 1].map((q) => hinhLuc(R, R.T - 0.9 + q)), che = (b) => biChe(MA, s * (HL - 0.85), b * (GOAL_HW + 1.7), (G) => { bongLuc(R.bt, G.t, _rw); return [_rw.x, _rw.z]; }, null); if (che(R.ben) > che(-R.ben) + 0.8) R.ben = -R.ben; }
+    camPos.set(s * (HL - 0.85), 1.30, R.ben * (GOAL_HW + 1.7));          // (v46) đứng chếch phía trước vạch: trước đây đứng sau vạch 0,25 m nên cột dọc đứng chắn đúng đường nhìn tới thủ môn
+    const u = clamp((s * bx - (HL - 5)) / 5, 0, 1); _rc.set(bx + (s * (HL + 0.2) - bx) * 0.15 * (1 - u), clamp(by * 0.5 + 0.5, 0.55, 1.5), bz * (1 - 0.15 * u)); cao = 2.9 + clamp(HL - s * bx, 0, 16) * 0.13; em = 7;
   }
   if (cat) { camera.position.copy(camPos); _rl.copy(_rc); } else { camera.position.lerp(camPos, 1 - Math.exp(-d * ev)); _rl.lerp(_rc, 1 - Math.exp(-d * em)); }
   camera.lookAt(_rl); camera.fov = clamp(2 * Math.atan(cao * (innerHeight > innerWidth ? 1.5 : 1) * 0.5 / Math.max(0.8, camera.position.distanceTo(_rl))) * 180 / Math.PI, 12, 66); camera.updateProjectionMatrix(); camPos.copy(camera.position);
@@ -7014,8 +7041,15 @@ function updateVisuals(dt, time) {
 const camLook = new THREE.Vector3(0, 0, 0), camPos = new THREE.Vector3(0, 20, 30);
 // Thông số máy quay trận đấu: h / back = độ cao / khoảng lùi (màn ngang), hP / backP: màn dọc;
 // tzK, tzMax: máy quay dịch ngang theo bóng (hệ số, tối đa) – sân 7 rộng hơn nên bám ngang nhiều hơn để luôn thấy bóng ở biên gần
-const CAM = F11 ? { h: 12.4, back: 20.0, hP: 22, backP: 26.5, tzK: 0.72, tzMax: 17.4 } : F7 ? { h: 12.2, back: 19.6, hP: 19.5, backP: 24, tzK: 0.5, tzMax: 6.5 }
-  : { h: 10.4, back: 16.6, hP: 17, backP: 21, tzK: 0.38, tzMax: 3.8 };
+// (v46) ĐÓN TRƯỚC VỀ PHÍA KHUNG THÀNH: bóng vào quá a0 nửa sân thì máy bắt đầu lướt trước về phía khung thành, tới a1 là hết mức (dan mét), dừng cách vạch cuối lim mét;
+// keo: sân 11, bóng ở biên xa thì máy không theo ra hết biên. Đo bản cũ: bóng ở gần khung thành mà khung thành nằm ngoài hình hoặc dưới nút bấm 53% thời gian (sân 11), 32% (sân 7), 13% (sân 5).
+// Cộng hai vế: cả người dắt bóng lẫn khung thành đều nằm trong hình thì con mới biết sút, chuyền đi đâu. Thông số do chương trình dò trên lưới vị trí bóng (tools/toi_uu_may.js)
+const CAM = F11 ? { h: 12.4, back: 20.0, hP: 22, backP: 26.5, tzK: 0.72, tzMax: 17.4, a0: 0.22, a1: 0.62, dan: 7.6, lim: 3.8, keo: 0.65, lui: -0.05 }
+  : F7 ? { h: 12.2, back: 19.6, hP: 19.5, backP: 24, tzK: 0.5, tzMax: 6.5, a0: 0.15, a1: 0.6, dan: 6.5, lim: 3.4, keo: 0, lui: 0 }
+  : { h: 10.4, back: 16.6, hP: 17, backP: 21, tzK: 0.38, tzMax: 3.8, a0: 0.1, a1: 0.8, dan: 5, lim: 3.9, keo: 0, lui: -0.05 };
+// Khung hình lúc phạt góc [cách vạch cuối, z chỗ nhìn, thêm độ cao, thêm khoảng lùi]: xa – cột cờ ở biên bên kia, gan – ở biên phía máy quay (tools/toi_uu_goc.js)
+const GOC_MAY = F11 ? { xa: [5.9, 0.3, -2.6, -4.4], gan: [-1, 17.5, -1, -2.5] } : F7 ? { xa: [5.1, -1, -2.6, -4.4], gan: [0.5, 7.2, 1.8, 2.4] } : { xa: [4, -0.76, -2.6, -4.2], gan: [0.5, 4.4, 1.2, 1.4] };
+let danK = 1, gocGiu = null, cuHuong = null;
 let camAngle = 0;
 // MÁY QUAY MÀN HÌNH CHÍNH: lượn chậm phía đường biên gần, tầm nhìn thấp để thấy sân, trường, cây, phố; khung bảng chọn nằm
 // bên trái nên hướng nhìn lệch sang trái để cảnh đẹp dồn về nửa phải màn hình
@@ -7036,7 +7070,8 @@ function kcPending() {
   if (state === 'play' && o && o.setUntil > gt && (o.setType === 'pen' || o.setType === 'fk')) return { type: o.setType, team: o.team, x: ball.x, z: ball.z };
   // (v40) sân 11 người, đội nhà đá phạt góc: máy quay đứng sau lưng người đá, từ trên cao nhìn vào vùng cấm. Trước đây giữ góc truyền hình nên người đá nhỏ xíu ở mép hình, khung thành nằm dưới các nút bấm
   // (sân 5, sân 7 có lưới rào và cây ngay sau cột cờ góc, đặt máy sau lưng người đá thì lá che kín hình → dùng góc truyền hình dời sang, xem updateCamera)
-  if (F11 && !demo && dangGoc()) { const nha = state === 'setpiece' ? setp.team === 0 : o && o.team === 0; if (nha) return { type: 'corner', team: 0, x: state === 'setpiece' ? setp.x : ball.x, z: state === 'setpiece' ? setp.z : ball.z }; }
+  if (F11 && !demo && dangGoc()) { const nha = (state === 'setpiece' ? setp.team === 0 : o && o.team === 0) && (state === 'setpiece' ? setp.z : ball.z) > 0;          // (v46) chỉ góc ở phía máy quay. Góc ở biên bên kia mà đặt máy sau lưng người đá thì nhìn ngược hẳn với máy truyền hình, đá xong máy quật 141 độ trong 0,4 giây lúc bóng còn đang bay
+    if (nha) return { type: 'corner', team: 0, x: state === 'setpiece' ? setp.x : ball.x, z: state === 'setpiece' ? setp.z : ball.z }; }
   return null;
 }
 // sân 11: đang chờ đá phạt góc
@@ -7046,11 +7081,26 @@ function kcUpdate(dt) {
   if (q) {
     const gx = teams[q.team].dir * HL, d = Math.hypot(gx - q.x, q.z) || 1;
     if (q.type === 'corner') { const X = gx - Math.sign(gx) * 10.5 - q.x, Z = q.z * 0.20 - q.z, D = Math.hypot(X, Z); kc = { x: q.x, z: q.z, ux: X / D, uz: Z / D, d: D, until: Infinity, goc: true }; }
-    else if (q.type === 'pen' || d <= KC_RANGE) kc = { x: q.x, z: q.z, ux: (gx - q.x) / d, uz: -q.z / d, d, until: Infinity };
+    else if (q.type === 'pen' || d <= KC_RANGE) kc = { x: q.x, z: q.z, ux: (gx - q.x) / d, uz: -q.z / d, d, until: Infinity, pen: q.type === 'pen' };
     else if (kc && kc.until === Infinity) kc = null;
-  } else if (kc && kc.until === Infinity) kc.until = gt + (kc.goc ? 0.75 : 1.0);   // vừa đá: dõi theo bóng thêm 1 giây
-  if (kc && (gt > kc.until || (state !== 'play' && state !== 'setpiece'))) kc = null;
-  const want = kc ? 1 : 0;
+  } else if (kc && kc.until === Infinity) {
+    // (v46) VỪA ĐÁ XONG. Cú sút: giữ nguyên góc máy tới khi biết kết quả (có người chạm bóng, bắt bóng, vào gôn, ra ngoài) rồi CẮT CẢNH về máy truyền hình như ti vi; chuyền thì cắt ngay lúc bóng rời chân để
+    // con kịp nhìn lại sân trước khi bạn nhận bóng. Trước đây 1 giây sau cú đá máy lướt vòng 75–170 độ trong 0,4 giây, hình nhoè đi đúng lúc bóng tới gôn
+    const b = ball, gx = Math.sign(kc.ux) * HL, t = Math.abs(b.vx) > 1 ? (gx - b.x) / b.vx : -1; kc.id = b.kickId; kc.ra = 0;
+    kc.sut = kc.pen || (t > 0 && t < 2.4 && Math.abs(b.z + b.vz * t) < GOAL_HW + 2.5); kc.until = gt + (kc.goc ? 0.35 : kc.sut ? 2.6 : 0.1);
+  }
+  if (kc && kc.until !== Infinity && !kc.ra) {
+    const giuMay = state === 'play' || state === 'setpiece' || state === 'goal' || state === 'pso' || !!pso;
+    if (kc.sut && !pso && state === 'play' && (ball.owner || ball.kickId !== kc.id || ball.vaId === ball.kickId)) kc.until = Math.min(kc.until, gt + 0.22);
+    if (!giuMay) { kc = null; kcW = 0; }
+    else if (gt > kc.until && !pso && state !== 'goal') {
+      if (kc.goc) kc.ra = 1;                                                     // góc ở phía máy quay: chỉ lệch 28 độ, lướt êm
+      else { // giữ hướng chạy con đang kéo cho tới khi con đổi hướng cần: cắt cảnh xong "lên" trên màn hình đã là hướng khác
+        if (input.m > 0.15 && controlled && !ball.owner?.isGK) cuHuong = { fx: kc.ux, fz: kc.uz, a: Math.atan2(input.joy ? input.jz : input.kz, input.joy ? input.jx : input.kx), t: gt + 4 };
+        kc = null; kcW = 0; camCat = true; }
+    }
+  }
+  const want = kc && !kc.ra ? 1 : 0; if (kc && kc.ra && kcW < 0.004) kc = null;
   kcW += (want - kcW) * (1 - Math.exp(-dt * (want ? 3.5 : 2.2)));
   if (!kc && kcW < 0.002) kcW = 0;
 }
@@ -7085,25 +7135,31 @@ function updateCamera(dt) {
   }
   if (mungCam(dt)) return;
   // Kiểu truyền hình: bám theo bóng, tự lùi xa khi bóng bổng, tiến gần khi ăn mừng bàn thắng
-  const lim = portrait ? HL - 3 : HL - 7;
-  let tx = clamp(ball.x * (F11 ? 0.9 : 0.85), -lim, lim), tz = clamp(ball.z * CAM.tzK, -CAM.tzMax, CAM.tzMax);
-  const goc11 = dangGoc() && !(kc && kc.goc), gocGan = goc11 && ball.z > 0; if (goc11) { tx = Math.sign(ball.x) * (HL - (gocGan ? LON(7, 0.5, 0.5) : LON(11, 8.5, 6.5))); tz = gocGan ? LON(15, 7.2, 4.4) : ball.z * 0.30; }          // (v44) sân 5, sân 7, góc ở phía máy quay: dời máy sang đúng cột cờ góc để người đá đứng giữa hình. Trước đây người đá và quả bóng nằm dưới nút CHUYỀN, BỔNG
-           // phạt góc: thấy cả người đá lẫn đám đông trước khung thành
+  const bx = ball.x, sx = Math.sign(bx) || 1, aX = clamp((Math.abs(bx) / HL - CAM.a0) / (CAM.a1 - CAM.a0), 0, 1), tmB = ball.owner ? ball.owner.team : ball.kickTeam;
+  // đội đang có bóng đánh về phía đó thì đón đủ mức; đang giữ bóng ở phần sân nhà thì đón ít lại, để con còn nhìn thấy các bạn phía trên
+  danK += ((tmB == null || !teams[tmB] || teams[tmB].dir === sx ? 1 : 0.35) - danK) * (1 - Math.exp(-dt * 1.7)); const don = aX * aX * (3 - 2 * aX) * danK;
+  const lim = portrait ? HL - 3 : HL - 7 + (7 - CAM.lim) * don;
+  let tx = sx * Math.min(Math.abs(bx) * (F11 ? 0.9 : 0.85) + don * CAM.dan * (portrait ? 0.4 : 1) * Math.min(1, mayK), lim), tz = clamp(ball.z * CAM.tzK, -CAM.tzMax, CAM.tzMax); if (ball.z < 0) tz *= 1 - don * CAM.keo;
   mayK += ((MAY[settings.may] || 1) - mayK) * Math.min(1, dt * 3);                    // đổi góc máy: chuyển êm
-  let height = (portrait ? CAM.hP : CAM.h) * mayK, back = (portrait ? CAM.backP : CAM.back) * mayK;
-  const lift = clamp((ball.y - 0.5) * 0.6, 0, 2.2); height += lift; back += lift; if (gocGan) { height += LON(4, 1.8, 1.2); back += LON(6.5, 2.4, 1.4); }          // góc ở phía máy quay: lùi ra và lên cao thì người đá mới nằm trong khung hình
+  let height = (portrait ? CAM.hP : CAM.h) * mayK * (1 + don * CAM.lui), back = (portrait ? CAM.backP : CAM.back) * mayK * (1 + don * CAM.lui);
+  // PHẠT GÓC: dời máy để thấy cả người đá, khung thành lẫn đám đông mà không ai nằm dưới nút bấm; đá xong giữ nguyên khung tới khi có người chạm bóng (tối đa 1,8 giây)
+  const cho = dangGoc() && !(kc && kc.goc); if (cho) gocGiu = { t: gt, x: ball.x, z: ball.z, id: ball.kickId };
+  else if (gocGiu && (state !== 'play' || gt - gocGiu.t > 1.8 || ball.kickId > gocGiu.id + 1 || (ball.owner && gt - gocGiu.t > 0.1) || Math.abs(ball.x) < HL * 0.4)) gocGiu = null;
+  if (gocGiu) { const G = gocGiu.z > 0 ? GOC_MAY.gan : GOC_MAY.xa, sg = Math.sign(gocGiu.x); if (portrait) { tx = sg * (HL - LON(11, 8.5, 6.5)); tz = gocGiu.z * 0.3; } else { tx = sg * (HL - G[0]); tz = G[1]; height += G[2] * mayK; back += G[3] * mayK; } }
+  const lift = clamp((ball.y - 0.5) * 0.6, 0, 2.2); height += lift; back += lift;
   if (state === 'goal') { height *= 0.8; back *= 0.8; }
   camPos.set(tx, height, tz + back);
   const lookT = _camL.set(tx, portrait ? 0.3 : 0.7, tz - (portrait ? 1.5 : 2.4 * mayK));
   // (v19d) đá phạt trong tầm sút / phạt đền: hoà dần sang góc máy sau lưng người đá
   kcUpdate(dt); if (camCat) kcW = kc ? 1 : 0;
   if (kcW > 0.001 && kc) {
-    const G = kc.goc, bk = G ? (portrait ? 9 : 7.4) : (portrait ? 6.2 : 5.0) * LON(1.2, 1.1, 1), hk = G ? (portrait ? 6 : 4.7) : portrait ? 2.8 : 2.35, sd = G ? 1.5 * Math.sign(kc.z * kc.x) : 0.9;             // phạt góc: đứng lệch về phía giữa sân để người đá nằm về phía khung thành, không che đám đông
+    const G = kc.goc, bk = G ? (portrait ? 9 : 8.4) : (portrait ? 6.2 : 5.0) * LON(1.2, 1.1, 1), hk = G ? (portrait ? 6 : 6.1) : portrait ? 2.8 : 2.35, sd = G ? 1.5 * Math.sign(kc.z * kc.x) : 0.9;             // phạt góc: đứng lệch về phía giữa sân để người đá nằm về phía khung thành, không che đám đông
     const rx = -kc.uz, rz = kc.ux;                                // hướng "phải màn hình" khi nhìn theo (ux, uz)
     const cx = kc.x - kc.ux * bk + rx * sd, cz = kc.z - kc.uz * bk + rz * sd;
-    const ahead = G ? kc.d * 0.36 : Math.min(kc.d, Math.max(4, kc.d * 0.6));
+    const ahead = G ? kc.d * 0.62 : Math.min(kc.d, Math.max(4, kc.d * 0.6));
     let lx = kc.x + kc.ux * ahead, lz = kc.z + kc.uz * ahead, ly = 1.0;
-    if (kc.until !== Infinity) { lx = ball.x; lz = ball.z; ly = Math.max(0.7, ball.y); }   // bóng đã đi: dõi theo bóng
+    if (kc.until !== Infinity) {                                  // bóng đã đi: dõi theo bóng, lệch khỏi hướng khung thành tối đa 35 độ. (v46) trước đây bóng bật ngược về phía ống kính thì máy quay vòng theo, hình quật 700 độ/giây
+      const ax = ball.x - cx, az = ball.z - cz, f = Math.max(4, ax * kc.ux + az * kc.uz), r = clamp(ax * rx + az * rz, -f * 0.7, f * 0.7); lx = cx + kc.ux * f + rx * r; lz = cz + kc.uz * f + rz * r; ly = clamp(ball.y, 0.7, 4); }
     camPos.lerp(_kcA.set(cx, hk, cz), kcW); lookT.lerp(_kcB.set(lx, ly, lz), kcW);
   }
   const k = camCat ? 1 : 1 - Math.exp(-dt * (state === 'goal' ? 1.6 : 3.2)); camCat = false;
@@ -7903,7 +7959,7 @@ const quickPage = () => ({ title: 'Năm điều cần nhớ', html: isTouch ? `$
 <li><b>Kéo cần</b> để chạy, kéo ra ngoài vòng tròn để chạy nhanh</li>
 <li><b>SÚT:</b> giữ nút rồi thả ra</li>
 <li><b>CHUYỀN:</b> bóng tới bạn có vòng xanh dưới chân</li>
-<li>Đội bạn có bóng: <b>giữ nút CƯỚP</b></li>
+<li>Đội bạn có bóng: nút CHUYỀN đổi thành <b>CƯỚP</b>, giữ nút đó để lấy bóng</li>
 <li>Nút <b>LỪA</b> sáng lên: bấm để qua người</li></ul>` : `<table>
 <tr><td>${K('↑')}${K('↓')}${K('←')}${K('→')}</td><td>Chạy, giữ thêm ${K('SHIFT')} để chạy nhanh</td></tr>
 <tr><td>${K('SPACE', 'dai')}</td><td>Có bóng: <b>giữ rồi thả</b> để sút. Không có bóng: giữ để cướp bóng</td></tr>
@@ -7951,7 +8007,7 @@ function hintText(key) {
     case 'pass': return T ? 'Bị kèm sát! Bấm <b>CHUYỀN</b>: bóng tới bạn đang có <b>vòng xanh</b> dưới chân. Kéo cần về phía bạn khác để đổi người nhận' : `Bị kèm sát! Bấm ${K('K')} để chuyền cho bạn`;
     case 'tackle': return T ? 'Đội bạn có bóng: <b>giữ nút CƯỚP</b> để cầu thủ tự chạy áp sát rồi lấy bóng; còn cách vài bước có thể bấm <b>XOẠC</b>' : `Đội bạn có bóng: giữ ${K('SPACE')} để tự áp sát và cướp bóng, cách vài bước bấm ${K('L')} để xoạc`;
     case 'switch': return T ? 'Con đang ở xa bóng: bấm <b>ĐỔI NGƯỜI</b> để chọn bạn gần bóng hơn' : `Con đang ở xa bóng: bấm ${K('K')} để đổi sang bạn gần bóng hơn`;
-    case 'lost': return 'Bị cướp bóng! Vòng dưới chân <b>chớp sáng</b> là có đối thủ chặn trước mặt: hãy chuyền, đổi hướng hoặc bấm <b>LỪA</b> ngay';
+    case 'lost': return 'Mất bóng rồi! Lần sau thấy vòng dưới chân <b>chớp sáng</b> (có bạn chặn trước mặt) thì chuyền, đổi hướng hoặc bấm <b>LỪA</b> nhé';
     case 'passHold': return T && nutGon() ? '<b>Nhấn nhanh</b> CHUYỀN: bóng tới chân bạn. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống phía trước cho bạn chạy tới' : T ? 'Giữ <b>CHUYỀN</b> càng lâu bóng đi càng căng (xem thanh lực), thả tay là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn' : `Giữ ${K('K')} càng lâu bóng đi càng căng (xem thanh lực), thả phím là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn`;
     case 'aim': return kcW > 0.5   // (v19d) máy quay sau lưng người đá: chọn góc bằng trái / phải
       ? (T ? 'Đang giữ SÚT: kéo cần <b>sang trái / phải</b> để đưa vòng vàng tới góc khung thành muốn sút, rồi thả tay' : `Đang giữ ${K('SPACE')}: bấm ${K('←')} ${K('→')} để đưa vòng vàng tới góc muốn sút, rồi thả`)
