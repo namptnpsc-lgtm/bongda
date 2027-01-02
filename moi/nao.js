@@ -1604,7 +1604,7 @@ const MUNG = (() => {
 })();
 
 /* =====================================================================
-   BÌNH LUẬN VIÊN (v46)
+   BÌNH LUẬN VIÊN (v47: mỗi sân một người bình luận – sân trường: bạn phát thanh măng non, sân phố: anh bình luận vui tính, sân đình: loa của làng, sân quốc gia: bình luận viên truyền hình)
    Đọc lời bình tiếng Việt bằng GIỌNG ĐỌC CÓ SẴN trong máy đang chơi (iPad, iPhone, máy Mac có sẵn giọng Linh; Chrome trên máy tính có giọng của Google).
    Vì sao không thu sẵn thành tệp: gọi được đúng tên từng bạn, đúng tỉ số, đổi tên đội cũng đọc theo; không phải tải thêm gì; không dùng giọng của người khác khi chưa rõ quyền.
    Cách làm: trận đấu chỉ BÁO SỰ KIỆN (BL.su), tệp này tự chọn câu, tự quyết định có nói hay không. Mỗi câu có mức ưu tiên uu:
@@ -1630,7 +1630,7 @@ const BL = (() => {
   function ngat() { if (dang) { dang = null; huy = luc(); try { T.cancel(); } catch (e) { /* bỏ qua */ } Sound.nhuong(false); } }
   function im() { cho = null; ngat(); }
   function phat(loi, o) {
-    const u = new U(loi); u.lang = 'vi-VN'; if (giong) u.voice = giong; u.rate = o.nhanh ?? 1.12; u.pitch = o.cao ?? 1.04; u.volume = o.to ?? 1;
+    const u = new U(loi); u.lang = 'vi-VN'; if (giong) u.voice = giong; const G = GIONG[sanBL()]; u.rate = (o.nhanh ?? 1.12) * G.nhanh; u.pitch = Math.min(2, (o.cao ?? 1.04) * G.cao); u.volume = o.to ?? 1;
     const d = (dang = { u, uu: o.uu ?? 1, het: luc() + loi.split(/\s+/).length / (3.6 * u.rate) + 1.6, noi: false }); if (W.__blN) W.__blN.push([+(typeof gt === 'number' ? gt : 0).toFixed(1), d.uu, loi]);
     const het = () => { if (dang !== d) return; dang = null; xong = luc(); Sound.nhuong(false); Sound.tinh(); tiep(); };
     // máy nào hễ đọc là tạm dừng luôn tiếng trận đấu (tiếng sút, còi, khán giả) thì sau 3 lần tự tắt bình luận: tiếng bóng quan trọng hơn lời bình
@@ -1661,12 +1661,43 @@ const BL = (() => {
     vv: ['Việt vị! {t} đã đứng dưới hàng thủ.', 'Việt vị rồi!'], ep: ['{D} đang ép sân.', '{D} đang tấn công liên tục.'], giuLau: ['{D} đang phối hợp rất nhịp nhàng.', 'Những đường chuyền rất chính xác của {d}.', '{D} giữ bóng rất tốt.'],
     ranh: ['Các bạn nhỏ trên khán đài cổ vũ rất nhiệt tình.', 'Hai đội đá rất quyết tâm.', 'Trận đấu đang rất sôi nổi.', 'Cố lên các bạn ơi!'], lu: ['{D} chuẩn bị sút luân lưu.'],
   };
-  const dien = (k, p, d, a) => chon(C[k]).replace('{N}', TI ? 'Ném' : 'Đá').replace(/\{t\}/g, ten(p)).replace(/\{a\}/g, ten(a)).replace(/\{d\}/g, d === undefined ? '' : doi(d)).replace(/\{D\}/g, d === undefined ? '' : Hoa(doi(d)));
+  // ---- MỖI SÂN MỘT NGƯỜI BÌNH LUẬN: máy chỉ có một giọng đọc tiếng Việt nên khác nhau ở cách nói, cao độ và tốc độ. {t} tên · {c} "cháu …" · {d} đội · {A} {B} hai đội. Loại câu nào sân đó không có thì lấy câu chung ở trên
+  const sanBL = () => (SANC[settings.venue] ? settings.venue : 1), GIONG = { 1: { cao: 1.26, nhanh: 1.04 }, 2: { cao: 0.84, nhanh: 1.1 }, 3: { cao: 0.98, nhanh: 0.93 }, 4: { cao: 1, nhanh: 1.02 } };
+  const CS = {
+    1: { batDau: ['Phát thanh măng non xin chào các bạn! Trận đấu giữa {A} và {B} trên sân trường bắt đầu rồi!', 'Trống trường vang lên rồi! Các bạn ơi, cùng cổ vũ cho {A} nào!', 'Chào các bạn! {A} gặp {B}, trận đấu bắt đầu rồi các bạn ơi!'],
+      banNha: ['Vào! Vào rồi các bạn ơi! {t} ghi bàn!', 'Vào! Cả sân trường đang nhảy lên vì {t}!', 'Vào! {t} giỏi quá!', 'Vào rồi! {t} sút đẹp quá các bạn ơi!', 'Vào! Vào! Hoan hô {t}!'], banKhach: ['Ôi, bóng vào lưới mất rồi. Không sao, các bạn cố lên nhé!', '{t} ghi bàn cho {d}. Đội mình bình tĩnh nào!', 'Tiếc quá! Vẫn còn thời gian, cố lên các bạn ơi!'],
+      cuuNha: ['Thủ môn {t} giỏi quá!', '{t} bay người đẹp quá!', 'Không vào! {t} cứu thua rồi các bạn ơi!'], batNha: ['{t} bắt dính rồi!', 'Bóng ở trong tay {t} rồi, yên tâm nhé các bạn!', '{t} ôm chặt bóng rồi!'], batKhach: ['Thủ môn đội bạn bắt được rồi!', 'Ôi, thủ môn bên kia ôm bóng mất rồi!'], cuuKhach: ['Ôi, thủ môn đội bạn đẩy ra được rồi!', 'Tiếc ghê, sắp vào rồi mà!', 'Thủ môn bên kia nhanh quá!'],
+      cot: ['Ôi! Trúng cột rồi!', 'Bóng dội cột! Tiếc ơi là tiếc!'], truot: ['Ra ngoài mất rồi!', 'Suýt nữa thì vào!', 'Chệch một tí thôi!', 'Lần sau sẽ vào, cố lên nhé!'], chan: ['{t} chặn được rồi!', 'Bóng bị chặn lại rồi!'], sut: ['{t} sút!', '{t} sút kìa!', 'Cú sút của {t}!'], cuop: ['{t} lấy được bóng rồi!', '{t} nhanh quá!', 'Hay quá, {t} có bóng rồi!'], qua: ['{t} qua người rồi kìa!', '{t} khéo ghê!', 'Lừa qua rồi! {t} giỏi quá!'],
+      coBong: ['{t} có bóng.', '{t} dẫn bóng kìa.', 'Bóng ở chân {t} rồi.'], ep: ['{D} đang tấn công kìa các bạn!', 'Bóng ở gần khung thành lắm rồi!'], giuLau: ['{D} chuyền bóng đẹp quá!', '{D} phối hợp hay ghê!'],
+      ranh: ['Các bạn lớp năm đang cổ vũ rất to!', 'Các bạn ơi, cùng hô thật to nào!', 'Thầy cô cũng ra xem rồi kìa!', 'Sân trường hôm nay đông vui quá!', 'Giờ ra chơi mà có bóng đá thì còn gì bằng!'],
+      thang: ['Hết giờ rồi! {A} thắng {x} {y}! Cả trường chúc mừng các bạn!'], thua: ['Hết giờ rồi. {B} thắng {y} {x}. Các bạn đội mình đã cố gắng lắm rồi, lần sau mình thắng nhé!'], hoa: ['Hết giờ rồi! Hai đội hòa nhau {x} đều. Trận nào cũng vui!'] },
+    2: { batDau: ['Xin chào bà con khu phố! {A} gặp {B}, vào trận thôi!', 'Xe máy đi chậm giúp nhé, trận đấu bắt đầu rồi! {A} gặp {B}!', 'Chào cả nhà! Hôm nay {A} đá với {B} ngay giữa phố. Căng đấy!'],
+      banNha: ['Vào! Ối giời ơi, đỉnh quá {t} ơi!', 'Vào! Cả phố đổ ra xem {t} ghi bàn!', 'Vào! {t} sút thế này thì ai đỡ được!', 'Vào! Đẹp như phim! {t}!', 'Vào rồi! {t} dứt điểm gọn gàng quá!'], banKhach: ['Thôi xong, vào mất rồi. {t} ghi bàn cho {d}.', 'Ối giời, hàng thủ đứng xem à? {t} ghi bàn rồi!', 'Vào lưới mất rồi. Không sao, gỡ lại thôi!'],
+      cuuNha: ['Thủ môn {t} đỉnh quá!', '{t} khóa chặt khung thành rồi!', 'Bay như chim! {t} cứu thua!'], batNha: ['{t} bắt gọn!', 'Bóng dính luôn vào tay {t}!', '{t} bắt nhẹ như không!'], batKhach: ['Thủ môn bên kia bắt được mất rồi!', 'Ối, bóng lại về tay thủ môn bên kia!'], cuuKhach: ['Thủ môn bên kia hôm nay hay thế nhỉ!', 'Trời ơi, thế mà cũng cản được!', 'Cản được mất rồi, tiếc quá!'],
+      cot: ['Cốp! Trúng cột rồi!', 'Cột dọc hôm nay về phe đội bạn à?'], truot: ['Ra ngoài rồi, phí quá!', 'Lệch đúng một gang tay!', 'Bóng bay sang quán trà đá rồi!', 'Suýt thì vào!'], chan: ['{t} chặn đúng lúc quá!', 'Bị chặn mất rồi!'], sut: ['{t} sút!', '{t} tung cú sút!', '{t} dứt điểm!'], cuop: ['{t} cắt bóng gọn quá!', '{t} lấy bóng ngọt quá!', 'Lấy được rồi! {t} đoán trước cả rồi!'], qua: ['{t} lừa một cái, hậu vệ ngơ ngác luôn!', 'Ảo thật đấy {t} ơi!', '{t} qua người mượt quá!'],
+      coBong: ['{t} có bóng.', '{t} cầm bóng rồi.', 'Bóng tới chân {t}.'], ep: ['{D} dồn lên rồi, căng đấy!', '{D} vây kín khung thành rồi!'], giuLau: ['{D} đan bóng mượt ghê!', '{D} chuyền như thêu hoa dệt gấm!'],
+      ranh: ['Bà con đứng xem kín cả vỉa hè rồi.', 'Bác bán trà đá cũng bỏ quán ra xem đấy!', 'Trận này căng phết!', 'Ai đi xe máy qua đây cũng dừng lại xem.', 'Mấy bác tổ dân phố cổ vũ to nhất!'],
+      thang: ['Hết giờ! {A} thắng {x} {y}! Mời cả đội đi uống nước mía thôi!', 'Hết giờ! {A} thắng {x} {y}! Cả phố vỗ tay nào!'], thua: ['Hết giờ. {B} thắng {y} {x}. Thua keo này ta bày keo khác!'], hoa: ['Hết giờ! Hòa {x} đều. Mai đá tiếp nhé!'] },
+    3: { batDau: ['A lô, a lô! Mời bà con ra sân đình xem các cháu đá bóng! {A} gặp {B}!', 'A lô! Trống hội đã nổi lên rồi! Trận đấu giữa {A} và {B} bắt đầu!', 'Loa của làng xin chào bà con! Hôm nay {A} đá với {B}, mời bà con cổ vũ cho các cháu!'],
+      banNha: ['Vào rồi bà con ơi! {C} ghi bàn!', 'Vào! {C} sút hay quá! Cả làng mừng quá!', 'Vào! Đánh trống lên nào! Bàn thắng của {c}!', 'Vào! {C} giỏi quá bà con ơi!'], banKhach: ['Bóng vào lưới mất rồi. {C} ghi bàn cho {d}. Cố lên các cháu!', 'Tiếc quá bà con ạ. {C} ghi bàn cho {d} rồi.', 'Vào mất rồi. Các cháu bình tĩnh, còn nhiều thời gian lắm!'],
+      cuuNha: ['{C} bắt bóng giỏi quá!', '{C} cứu cho đội nhà rồi bà con ơi!', 'Không vào! Hoan hô {c}!'], batNha: ['{C} ôm gọn bóng rồi!', '{C} bắt chắc quá!'], batKhach: ['Thủ môn bên kia bắt được bóng rồi.', 'Cháu thủ môn bên kia ôm được bóng rồi.'], cuuKhach: ['Thủ môn bên kia cũng giỏi lắm bà con ạ!', 'Tiếc quá, bị đẩy ra rồi!', 'Chưa vào rồi bà con ơi!'],
+      cot: ['Trúng cột rồi! Tiếc quá!', 'Bóng dội cột bà con ơi!'], truot: ['Bóng ra ngoài rồi, lăn tới tận gốc đa rồi!', 'Chệch một tí, tiếc quá!', 'Suýt nữa thì vào bà con ạ!'], chan: ['{C} chặn được rồi!', 'Bóng bị chặn lại rồi.'], sut: ['{C} sút!', '{t} sút rồi!', 'Cú sút của {c}!'], cuop: ['{C} lấy được bóng rồi!', '{C} nhanh chân quá!', 'Bóng về chân {c} rồi!'], qua: ['{C} khéo quá bà con ơi!', '{C} dẫn bóng qua người rồi!', '{C} đi bóng như múa!'],
+      coBong: ['{C} có bóng.', '{C} đang dẫn bóng.', 'Bóng ở chân {c}.'], ep: ['{D} đang tấn công dồn dập bà con ạ!', '{D} ép sân rồi!'], giuLau: ['Các cháu chuyền bóng đẹp quá!', '{D} phối hợp nhịp nhàng lắm bà con ạ!'],
+      ranh: ['Bà con đến xem đông vui như hội làng.', 'Các cụ cũng ngồi ở hiên đình xem đá bóng đấy ạ.', 'Bà con cổ vũ cho các cháu nào!', 'Xin bà con đứng lùi ra sau vạch giúp các cháu.', 'Hôm nay trời đẹp, đá bóng ở sân đình thì còn gì bằng!'],
+      thang: ['A lô! Trận đấu kết thúc! {A} thắng {x} {y}! Cả làng chúc mừng các cháu!'], thua: ['Trận đấu kết thúc. {B} thắng {y} {x}. Các cháu đã cố gắng lắm rồi, cả làng tự hào về các cháu!'], hoa: ['Trận đấu kết thúc. Hai đội hòa nhau {x} đều, cả làng cùng vui!'] },
+    4: { batDau: ['Kính chào quý vị và các bạn! Trận đấu giữa {A} và {B} trên sân vận động quốc gia chính thức bắt đầu!', 'Tiếng còi khai cuộc đã vang lên! {A} gặp {B} trên sân vận động quốc gia!', 'Xin chào các bạn đang theo dõi truyền hình! {A} đối đầu với {B}, trận đấu bắt đầu!'],
+      banNha: ['Vào! Vào! Vào! {t}! Một bàn thắng tuyệt đẹp!', 'Vào rồi! Cả sân vận động nổ tung vì {t}!', 'Không thể cản phá! {t} ghi bàn!', 'Vào! Một cú dứt điểm đẳng cấp của {t}!', 'Bóng đã nằm trong lưới! {t} lập công!'], banKhach: ['Bóng đã vào lưới. {t} ghi bàn cho {d}.', '{t} lập công. Đội nhà cần tập trung hơn!', 'Một bàn thua đáng tiếc. {t} ghi bàn.'],
+      cuuNha: ['Cứu thua xuất sắc! {t}!', 'Thủ môn {t} đẩy bóng ra ngoài!', 'Một pha cản phá không tưởng của {t}!', 'Tuyệt vời, {t} đã cứu đội nhà!'], cuuKhach: ['Thủ môn đội bạn đã cản phá thành công!', 'Một pha cứu thua rất hay của thủ môn đội bạn!', 'Tiếc quá, thủ môn đã kịp đẩy bóng ra!'], truot: ['Bóng đi ra ngoài!', 'Bóng đi chệch cột dọc trong gang tấc!', 'Một cơ hội rất đáng tiếc!', 'Suýt nữa thì vào!'], cuop: ['{t} đoạt lại bóng!', 'Pha tranh chấp rất hay của {t}!', '{t} đọc tình huống rất tốt!'], qua: ['{t} đã vượt qua hậu vệ!', 'Kỹ thuật tuyệt vời của {t}!', '{t} đi bóng quá khéo!'],
+      ep: ['{D} đang dồn ép đối phương.', 'Sức ép của {d} đang rất lớn.', '{D} liên tục tấn công.'], ranh: ['Hàng vạn khán giả đang cổ vũ không ngừng trên các khán đài.', 'Hai đội đang nhập cuộc rất quyết tâm.', 'Nhịp độ trận đấu đang rất cao.', 'Không khí trên sân vận động thật tuyệt vời.', 'Cờ đỏ sao vàng đang tung bay khắp khán đài.'],
+      thang: ['Trận đấu kết thúc! {A} giành chiến thắng {x} {y}! Xin chúc mừng các cầu thủ!'], thua: ['Trận đấu kết thúc. {B} thắng {y} {x}. Đội nhà đã thi đấu rất cố gắng!'], hoa: ['Trận đấu kết thúc với tỉ số hòa {x} đều.'] },
+  };
+  const chau = (p) => 'cháu ' + ten(p).replace(/^Ông /, ''), lay = (k) => (CS[sanBL()] && CS[sanBL()][k]) || C[k];          // sân đình: "Ông Dù" thì gọi là "cháu Dù"
+  const dien = (k, p, d, a) => chon(lay(k)).replace('{N}', TI ? 'Ném' : 'Đá').replace(/\{t\}/g, ten(p)).replace(/\{c\}/g, chau(p)).replace(/\{C\}/g, Hoa(chau(p))).replace(/\{a\}/g, ten(a)).replace(/\{d\}/g, d === undefined ? '' : doi(d)).replace(/\{D\}/g, d === undefined ? '' : Hoa(doi(d))).replace(/\{A\}/g, doi(0)).replace(/\{B\}/g, doi(1)).replace(/\{x\}/g, so(teams[0].score)).replace(/\{y\}/g, so(teams[1].score));
 
   /* ---------- sự kiện của trận ---------- */
   let cuSut = null, chuoi = 0, doiBong = -1, chuCu = null, phut1 = false, giay10 = false, ranh = 0;
   const su = {
-    batDau() { banThang.clear(); goiTen.clear(); phut1 = giay10 = false; chuoi = 0; chuCu = null; doc(chon([`Xin chào các bạn! Trận đấu giữa ${doi(0)} và ${doi(1)} trên ${SANC[settings.venue] || 'sân bóng'} bắt đầu!`, `Trận đấu bắt đầu! ${Hoa(doi(0))} gặp ${doi(1)} trên ${SANC[settings.venue] || 'sân bóng'}.`]), { uu: 3 }); },
+    batDau() { banThang.clear(); goiTen.clear(); phut1 = giay10 = false; chuoi = 0; chuCu = null; doc(dien('batDau'), { uu: 3 }); },
     hiep2() { phut1 = giay10 = false; doc('Hiệp hai bắt đầu. Hai đội đã đổi sân.', { uu: 3 }); },
     ban(o) { cuSut = null;          // o: đội ghi bàn, người ghi bàn, phản lưới
       const n = o.p && !o.own ? (banThang.set(o.p, (banThang.get(o.p) || 0) + 1), banThang.get(o.p)) : 0;
@@ -1681,7 +1712,7 @@ const BL = (() => {
     goc(o) { doc(dien('goc', null, o.doi), { uu: 1, loai: 'chet', cach: 3 }); }, bien(o) { doc(dien('bien', null, o.doi), { uu: 1, loai: 'chet', cach: 12, p: 0.35 }); }, loi(o) { doc(dien('loi', o.p, undefined, o.a), { uu: 2, loai: 'chet', cach: 2 }); }, den() { doc(dien('den'), { uu: 3, cao: 1.12 }); },
     the(o) { doc(dien(o.doi ? 'do_' : 'vang', null, undefined, o.a), { uu: 3, cho: true, han: 5 }); }, vv(o) { doc(dien('vv', o.p), { uu: 2, loai: 'chet', cach: 2 }); },
     het1() { doc(`Hết hiệp một. ${tiSo()}`, { uu: 3 }); }, luuLuu() { banThang.clear(); doc('Loạt sút luân lưu bắt đầu! Mỗi đội có năm lượt sút.', { uu: 3 }); }, truotPen(o) { doc(o.cuu ? 'Cản phá! Không vào!' : 'Không vào! Bóng ra ngoài rồi!', { uu: 4, cao: 1.14 }); },
-    het() { const a = teams[0].score, b = teams[1].score; doc(a > b ? `Trận đấu kết thúc! ${Hoa(doi(0))} thắng ${so(a)} ${so(b)}. Chúc mừng các bạn!` : a < b ? `Trận đấu kết thúc. ${Hoa(doi(1))} thắng ${so(b)} ${so(a)}. Đội nhà đã thi đấu rất cố gắng!` : a ? `Trận đấu kết thúc với tỉ số hòa ${so(a)} đều.` : 'Trận đấu kết thúc. Hai đội chưa ghi được bàn nào, hẹn các bạn ở trận sau!', { uu: 4 }); },
+    het() { const a = teams[0].score, b = teams[1].score; doc(a > b ? dien('thang') : a < b ? dien('thua') : a ? dien('hoa') : 'Trận đấu kết thúc. Hai đội chưa ghi được bàn nào, hẹn các bạn ở trận sau!', { uu: 4 }); },
     thangLuu(o) { doc(`${Hoa(doi(o.doi))} thắng loạt luân lưu! ${o.doi ? 'Đội nhà đã rất cố gắng!' : 'Chúc mừng các bạn!'}`, { uu: 5, cao: 1.14 }); },
   };
   // gọi mỗi khung hình: gọi tên người có bóng, nhận xét lúc rảnh, báo sắp hết giờ, gỡ kẹt khi giọng đọc không báo đã xong
@@ -1692,9 +1723,209 @@ const BL = (() => {
     ranh = dang ? 0 : ranh + q; if (ranh > 9) { ranh = 0; const u = ball.x * teams[0].dir, d = o ? o.team : -1; if (d >= 0 && (d ? -u : u) > HL * 0.35) doc(dien('ep', null, d), { uu: 1, loai: 'ranh', cach: 16 }); else doc(dien('ranh'), { uu: 1, loai: 'ranh', cach: 24, p: 0.6 }); }
   }
   // báo sự kiện: không bao giờ được làm hỏng trận đấu, có lỗi thì bỏ qua câu đó
-  const bao = (k, o) => { if (demo) return; try { su[k](o || {}); } catch (e) { if (W.__blLoi) W.__blLoi.push(k + ': ' + e.message); } };
+  const bao = (k, o) => { if (demo) return; Sound.su(k, o || {}); TC.su(k, o || {}); try { su[k](o || {}); } catch (e) { if (W.__blLoi) W.__blLoi.push(k + ': ' + e.message); } };
   if (W.document) W.document.addEventListener('visibilitychange', () => { if (W.document.hidden) im(); });
-  return { su: bao, nhip: (dt) => { try { nhip(dt); } catch (e) { if (W.__blLoi) W.__blLoi.push('nhip: ' + e.message); } }, im, moKhoa, coGiong, get biet() { return biet; }, thu: () => { timGiong(); if (!coGiong()) return false; const c = settings.binhLuan; settings.binhLuan = true; ngat(); phat('Xin chào! Mình là bình luận viên của trận đấu.', { uu: 3 }); settings.binhLuan = c; return true; } };
+  return { su: bao, nhip: (dt) => { try { nhip(dt); } catch (e) { if (W.__blLoi) W.__blLoi.push('nhip: ' + e.message); } }, im, moKhoa, coGiong, get biet() { return biet; }, thu: () => { timGiong(); if (!coGiong()) return false; const c = settings.binhLuan; settings.binhLuan = true; ngat(); phat({ 1: 'Phát thanh măng non xin chào các bạn!', 2: 'Xin chào bà con khu phố! Vào trận thôi!', 3: 'A lô, a lô! Mời bà con ra sân đình xem các cháu đá bóng!', 4: 'Kính chào quý vị và các bạn! Trận đấu sắp bắt đầu!' }[sanBL()], { uu: 3 }); settings.binhLuan = c; return true; } };
+})();
+
+/* =====================================================================
+   ÂM THANH (v47) – KHÁN GIẢ TỪNG SÂN, LẤY TỪ BẢN THU THẬT
+   Trình duyệt chỉ cho phát tiếng sau khi người chơi chạm màn hình, nên Sound.init() được gọi ở nút "VÀO SÂN!".
+   Mỗi sân có bộ tiếng riêng (thư mục am/, dựng bằng am/dung_that.py từ các bản thu có giấy phép tự do, nguồn ghi ở NGUON_AM.md):
+     1 sân trường: học sinh reo, trống trường · 2 sân phố: nhóm người đứng sát sân, vỗ tay, hô "Hây!" · 3 sân đình: bà con và các cháu, trống hội, chiêng · 4 sân quốc gia: hàng vạn khán giả
+   ĐÁM ĐÔNG "SỐNG" THEO BÓNG: luôn chạy cùng lúc 2 băng – băng nền (lúc bình thường) và băng hò reo. Mỗi phần mười giây tính "không khí" kh từ 0 tới 1 theo quãng cách từ bóng tới khung thành, có ai
+   đang sút, có thoát xuống không…; kh tăng thì băng hò reo to dần và sáng tiếng dần. Vì sao không phát từng tiếng "reo" rời: người thật reo dần lên theo pha bóng, phát tiếng rời thì nghe như bấm nút.
+   ===================================================================== */
+const Sound = (() => {
+  let ctx = null, master = null, khan = null, noise = null, muted = false, hat = 7919, hoLuc = 25, tiecLuc = -9, heyLuc = -9, voLuc = -9, kh = 0, giuH = 0, giuT = -9, song = 0, songT = 0, tg = 0, hoSau = 0, sanCu = '';
+  const B = {}, xin = {}, hang = [], cu = {}, TO = 0.85, GOI = 1.6, BAN = 47;          // TO: âm lượng chung; GOI: đoạn gối nhau giữa 2 lượt của băng nền (giây); BAN: số bản, để máy không dùng lại tệp cũ
+  const CHUNG = ['coi', 'coi_dai', 'sut1', 'sut2', 'sut3', 'luoi', 'cot'], SO_BAN = { vao: [0, 2, 2, 2, 3], o: [0, 2, 2, 2, 3], ho: [0, 2, 2, 2, 2] };          // số bản thu khác nhau của mỗi loại tiếng, theo sân
+  const RND = () => { hat = (hat * 1664525 + 1013904223) >>> 0; return hat / 4294967296; };      // ngẫu nhiên riêng, không đụng tới ngẫu nhiên của luật chơi
+  const san = () => (CO.includes(settings.venue) ? settings.venue : 1), bo = (v, gio) => [v === 4 ? 'nen_4' : `nen_${v}_${gio}`, `mo_${v}`, `hung_${v}`, ...['vao', 'o', 'ho'].flatMap((k) => [...'abc'].slice(0, SO_BAN[k][v]).map((c) => `${k}_${v}${c}`)), `vo_${v}`, `hey_${v}`, `tiec_${v}`];
+  /* ---------- tải tệp: mỗi lúc tối đa 3 tệp, tệp cần trước xếp trước; đổi sân thì bỏ bộ cũ khỏi bộ nhớ (iPad ít bộ nhớ) ---------- */
+  let can = new Set(CHUNG);
+  function nap(ten, gap) { if (xin[ten] || !ctx) return; xin[ten] = 1; if (gap) hang.unshift(ten); else hang.push(ten); keo(); }
+  const dangTai = new Set(); function keo() { while (dangTai.size < 3 && hang.length) { const t = hang.shift(); if (B[t] || dangTai.has(t)) continue; dangTai.add(t); tai(t).then(() => { dangTai.delete(t); keo(); }); } }
+  async function tai(ten) {
+    try { const r = await fetch(`am/${ten}.m4a?v=${BAN}`); if (!r.ok) throw 0; const a = await r.arrayBuffer(), b = await new Promise((ok, loi) => { const q = ctx.decodeAudioData(a, ok, loi); if (q && q.catch) q.catch(loi); }); if (can.has(ten)) B[ten] = b; else xin[ten] = 0; } catch (e) { setTimeout(() => { xin[ten] = 0; }, 8000); }
+  }
+  function napSan(v, gio) { const k = v + gio; if (k === sanCu) return; sanCu = k; const ds = bo(v, gio); can = new Set([...CHUNG, ...ds]); hang.length = 0; for (const t of Object.keys(xin)) if (!can.has(t)) { delete B[t]; xin[t] = 0; } else if (!B[t] && !dangTai.has(t)) xin[t] = 0; for (const t of [...CHUNG, ...ds]) nap(t); }
+  function init() {
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = muted ? 0 : TO; const nenDinh = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;      // chặn đỉnh: nhiều tiếng cùng lúc không bị rè
+      if (nenDinh) { nenDinh.threshold.value = -10; nenDinh.ratio.value = 6; nenDinh.attack.value = 0.004; nenDinh.release.value = 0.18; master.connect(nenDinh); } const cuoi = nenDinh || master, mem = ctx.createWaveShaper ? ctx.createWaveShaper() : null;          // chốt cuối: bẻ cong êm phần vượt đỉnh, lúc ghi bàn nhiều tiếng dồn lại cũng không rè
+      if (mem) { const c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = (i - 512) / 512 * 2, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); } mem.curve = c; const giam = ctx.createGain(); giam.gain.value = 0.5; cuoi.connect(giam); giam.connect(mem); mem.connect(ctx.destination); } else cuoi.connect(ctx.destination);
+      khan = ctx.createGain(); khan.connect(master);          // khán giả đi chung một ngả để nhỏ xuống cùng lúc khi bình luận viên nói
+      const len = ctx.sampleRate * 2; noise = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = RND() * 2 - 1;
+      for (const t of CHUNG) nap(t);
+    } catch (e) { ctx = null; }
+  }
+  const ok = () => ctx && !muted && ctx.state === 'running';
+  // phát 1 tiếng: g = to nhỏ, o.k = cao độ, o.pan = lệch trái phải, o.tre = chờ bao nhiêu giây, o.kg = tiếng của khán giả, o.loc = chỉ giữ tiếng dưới bấy nhiêu Hz (nghe như ở xa)
+  function phat(ten, g = 1, o = {}) {
+    const b = B[ten]; if (!b) { nap(ten, true); return false; }
+    const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.playbackRate.value = o.k || 1; v.gain.value = g; let c = s.connect(v) || v; const noi = [s, v];
+    if (o.loc) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.loc; c = c.connect(f) || f; noi.push(f); } if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = clamp(o.pan, -0.8, 0.8); c = c.connect(p) || p; noi.push(p); } c.connect(o.kg ? khan : master);
+    s.onended = () => { for (const n of noi) try { n.disconnect(); } catch (e) { /* đã ngắt */ } }; s.start(ctx.currentTime + (o.tre || 0)); return true;
+  }
+  const mot = (loai) => { const v = san(), n = SO_BAN[loai][v]; let i = Math.floor(RND() * n); if (n > 1 && i === cu[loai]) i = (i + 1) % n; cu[loai] = i; return `${loai}_${v}${'abc'[i]}`; };          // chọn một bản, không lặp lại đúng bản vừa phát
+  const ben = () => { try { return (ball.x - camera.position.x) / 16; } catch (e) { return 0; } };      // tiếng bóng nghe ở phía quả bóng trên màn hình
+
+  /* ---------- 2 băng chạy mãi ---------- */
+  // Mỗi băng phát thành 2 luồng lệch nhau nửa băng, một luồng nghiêng trái, một luồng nghiêng phải: nghe rộng hai bên dù tệp chỉ có 1 kênh (đỡ một nửa bộ nhớ). Lượt sau gối lên lượt trước theo đường sin – cos để chỗ nối không hụt tiếng
+  const LEN = new Float32Array(24), XUONG = new Float32Array(24); for (let i = 0; i < 24; i++) { LEN[i] = Math.sin(i / 23 * Math.PI / 2); XUONG[i] = Math.cos(i / 23 * Math.PI / 2); }
+  let bNen = null, bHung = null;
+  function taoBang(ten, loc) { const g = ctx.createGain(); g.gain.value = 0; let vao = g, f = null; if (loc) { f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; f.connect(g); vao = f; } g.connect(khan); return { ten, g, f, k: [-0.62, 0.62].map((pan, i) => { let p = vao; if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = pan; p.connect(vao); } return { p, toi: 0, lech: i * 0.5 }; }) }; }
+  function boBang(b) { if (!b) return; const t = ctx.currentTime; b.g.gain.cancelScheduledValues(t); b.g.gain.setTargetAtTime(0, t, 0.5); setTimeout(() => { for (const k of b.k) for (const s of k.ds || []) try { s.stop(); } catch (e) { /* đã dừng */ } try { b.g.disconnect(); } catch (e) { /* đã ngắt */ } }, 3500); }
+  function chayBang(b) {
+    const buf = B[b.ten]; if (!buf) { nap(b.ten, true); return; } const t = ctx.currentTime, T = buf.duration;
+    for (const k of b.k) while (t > k.toi - 3) {
+      const dau = !k.toi, s0 = dau ? t + 0.05 : Math.max(t + 0.02, k.toi), bo_ = dau ? k.lech * T : 0, s = ctx.createBufferSource(), e = ctx.createGain(); s.buffer = buf; e.gain.setValueAtTime(0, s0); e.gain.setValueCurveAtTime(LEN, s0, GOI); e.gain.setValueCurveAtTime(XUONG, s0 + T - bo_ - GOI, GOI - 0.02); s.connect(e); e.connect(k.p); s.start(s0, bo_);
+      (k.ds = k.ds || []).push(s); s.onended = () => { try { s.disconnect(); e.disconnect(); } catch (x) { /* đã ngắt */ } k.ds = k.ds.filter((q) => q !== s); }; k.toi = s0 + T - bo_ - GOI;
+    }
+  }
+  // gọi nửa giây một lần: giữ 2 băng chạy, tới giờ thì cổ vũ theo nhịp
+  function canh(v, gio) {
+    if (!ctx || ctx.state !== 'running') return; const ds = bo(v, gio); napSan(v, gio); if (!bNen || bNen.ten !== ds[0]) { boBang(bNen); bNen = taoBang(ds[0]); bNen.g.gain.setTargetAtTime(1, ctx.currentTime, 0.9); } if (!bHung || bHung.ten !== ds[2]) { boBang(bHung); bHung = taoBang(ds[2], true); } chayBang(bNen); chayBang(bHung);
+    if (!ok() || demo) return; const t = ctx.currentTime; if (hoSau && t > hoSau) { hoSau = 0; hoLuc = 30 + RND() * 20; phat(mot('ho'), 0.8, { kg: 1, pan: RND() * 0.5 - 0.25 }); }
+    if ((state === 'play' || state === 'setpiece') && !pso) { hoLuc -= 0.5; if (hoLuc <= 0 && kh < 0.5) { hoLuc = 26 + RND() * 22; phat(mot('ho'), v === 4 ? 0.75 : 0.62, { kg: 1, pan: RND() * 0.9 - 0.45 }); } }
+  }
+
+  /* ---------- không khí trên sân ---------- */
+  const giu = (giay, h) => { if (ctx) { giuT = ctx.currentTime + giay; giuH = h; } };
+  function tinhKhi() {
+    if (demo) return 0.05; if (pso) return pso.kicker && state === 'play' ? 0.3 : 0.22; if (state === 'half' || state === 'end' || state === 'intro') return 0.2; if (state !== 'play' && state !== 'setpiece') return 0.16;
+    const b = ball, o = b.owner, i = o ? o.team : b.kickTeam >= 0 ? b.kickTeam : 0, s = teams[i].dir, d = Math.hypot(s * HL - b.x, b.z * 0.8), v = Math.hypot(b.vx, b.vz), xa = LON(36, 24, 19); let h = clamp((xa - d) / (xa * 0.72), 0, 1) ** 1.25 * (i ? 0.7 : 1);
+    if (!o && v > 11 && b.vx * s > 0.7 * v && d < xa) h = Math.max(h, i ? 0.75 : 0.95);          // bóng đang bay về phía khung thành
+    if (o && !o.isGK && d < xa * 1.35 && d > LON(9, 7, 5) && o.vx * s > 3.5) { let chan = 0; for (const q of teams[1 - i].players) if (!q.isGK && (q.x - b.x) * s > -0.6 && Math.abs(q.z - b.z) < 9) chan++; if (!chan) h += 0.28; }          // thoát xuống đối mặt thủ môn
+    if (half === 2 && clock < 40 && Math.abs(teams[0].score - teams[1].score) <= 1) h += 0.1; if (state === 'setpiece') h = Math.max(h * 0.8, 0.14); return clamp(h, 0, 1);
+  }
+  function nhip(dt) {
+    if (!ok() || !bHung) return; tg += dt; if (tg < 0.1) return; const q = Math.min(tg, 0.5), t = ctx.currentTime; tg = 0; songT -= q; if (songT <= 0) { songT = 3 + RND() * 5; song = RND() * 0.13; }          // đám đông tự rì rào lên xuống, không đứng yên
+    let h = paused ? 0.06 : 0.05 + song + tinhKhi() * 0.95; if (t < giuT) h = Math.max(h, giuH); h = clamp(h, 0, 1); kh += (h - kh) * (1 - Math.exp(-q / (h > kh ? 0.38 : 1.7)));
+    bHung.g.gain.setTargetAtTime((san() === 4 ? 1.1 : 1.15) * kh ** 1.5, t, 0.12); bHung.f.frequency.setTargetAtTime(2600 * 4.4 ** kh, t, 0.15); bNen.g.gain.setTargetAtTime(demo ? 0.7 : 1 - 0.35 * kh, t, 0.3);
+  }
+
+  /* ---------- tiếng rời của khán giả ---------- */
+  function cheer(ta = true, k = 1) {          // ta: đội mình ghi bàn → cả sân reo vang; thủng lưới → thở dài, đội bạn reo nhỏ phía xa
+    if (!ok()) return; const v = san();
+    if (ta) { const a = mot('vao'), b = mot('vao'); if (phat(a, 0.82 * k, { kg: 1, pan: -0.5, k: 0.97 + RND() * 0.05 })) { phat(b, 0.82 * k, { kg: 1, pan: 0.5, k: 0.97 + RND() * 0.05, tre: 0.03 + RND() * 0.07 }); giu(k > 0.9 ? 5.5 : 2, 0.5 + 0.5 * k); if (k > 0.9 && !pso) hoSau = ctx.currentTime + 6.5 + RND(); return; } }
+    else if (phat(`tiec_${v}`, 0.9, { kg: 1 })) { phat(mot('vao'), 0.24, { kg: 1, pan: 0.7, loc: 1900, tre: 0.3 }); giu(2, 0.12); return; }
+    const t = ctx.currentTime; noiseBurst(t, 2.6, 'bandpass', 900, 0.6, 0.30, 0.35); noiseBurst(t + 0.1, 2.2, 'bandpass', 2400, 1.2, 0.10, 0.3);          // tệp chưa tải kịp
+  }
+  function miss(k = 0.85) { if (!ok() || ctx.currentTime - tiecLuc < 2.2) return; tiecLuc = ctx.currentTime; phat(mot('o'), k, { kg: 1, pan: RND() * 0.3 - 0.15, k: 0.98 + RND() * 0.05 }); giu(0.8, 0.6); }      // sút hụt, bị cản: "Ồ…"
+  function khen(k = 0.9) { if (!ok() || ctx.currentTime - voLuc < 4) return; voLuc = ctx.currentTime; phat(`vo_${san()}`, k, { kg: 1, pan: RND() * 0.5 - 0.25, tre: 0.1, k: 0.97 + RND() * 0.06 }); }          // vỗ tay khen pha hay
+  function hey(k = 0.6) { if (!ok() || ctx.currentTime - heyLuc < 5) return; heyLuc = ctx.currentTime; phat(`hey_${san()}`, k, { kg: 1, pan: clamp(ben(), -0.5, 0.5), k: 0.96 + RND() * 0.08 }); giu(0.9, 0.45); }          // reo ngắn: cướp bóng, qua người
+  function start() { if (!ok()) return; hoLuc = 20 + RND() * 10; const t = `mo_${san()}`; const g0 = san() === 4 ? 0.9 : 0.62; if (!phat(t, g0, { tre: 0.35, kg: 1 })) { let n = 0; const g = setInterval(() => { if (!ok() || ++n > 12 || phat(t, g0, { kg: 1 })) clearInterval(g); }, 400); } }      // mở màn: trống trường / vỗ tay / trống hội, chiêng / khán đài
+  // khán giả phản ứng theo sự kiện trận đấu (cùng nguồn sự kiện với bình luận viên)
+  function su(k, o) {
+    if (!ok()) return; const ta = o.p && o.p.team === 0;
+    if (k === 'sut' || k === 'dau') giu(1.0, ta ? 1 : 0.8); else if (k === 'cuu') { if (ta) { khen(1); giu(1.2, 0.7); } } else if (k === 'cot') miss(1); else if (k === 'cuop') { if (ta) hey(0.5); } else if (k === 'qua') { if (ta) hey(0.7); } else if (k === 'chan') { if (ta) khen(0.6); }
+    else if (k === 'khe' || k === 'tat') giu(1.1, ta ? 0.5 : 0.35); else if (k === 'goc') { if (o.doi === 0) khen(0.55); } else if (k === 'den') { miss(1); giu(2.5, 0.6); } else if (k === 'loi' || k === 'the') { if (k === 'the' || o.p && ta) miss(0.5); } else if (k === 'het1') khen(0.9); else if (k === 'truotPen') { /* luật trận đã gọi miss hoặc cheer */ }
+    else if (k === 'het') { voLuc = -9; khen(1); if (teams[0].score > teams[1].score) { phat(mot('vao'), 0.8, { kg: 1, tre: 0.25 }); giu(5, 0.9); hoSau = ctx.currentTime + 6; } } else if (k === 'thangLuu') { voLuc = -9; khen(1); if (!o.doi) { phat(mot('vao'), 0.9, { kg: 1, tre: 0.1 }); giu(5, 1); hoSau = ctx.currentTime + 6; } }
+  }
+  function nhuong(b) { if (khan && ctx) khan.gain.setTargetAtTime(b ? 0.5 : 1, ctx.currentTime, b ? 0.16 : 0.45); }          // đang đọc lời bình: khán giả nhỏ lại cho dễ nghe
+
+  /* ---------- tiếng bóng, còi ---------- */
+  function env(g, t0, peak, a, dcy) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dcy); }
+  function noiseBurst(t0, dur, type, freq, q, peak, a) {
+    const s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); env(g, t0, peak, a, dur); s.connect(f); f.connect(g); g.connect(master); s.start(t0, RND()); s.stop(t0 + a + dur + 0.05);
+  }
+  function whistle(n = 1, long = false) {
+    if (!ok()) return; let co = true; for (let i = 0; i < n; i++) co = phat(long && i === n - 1 ? 'coi_dai' : 'coi', 0.62, { tre: i * 0.42 }) && co; if (co) return;
+    const t = ctx.currentTime;
+    for (let i = 0; i < n; i++) {
+      const t0 = t + i * 0.4, dur = long && i === n - 1 ? 0.9 : 0.24, o = ctx.createOscillator(); o.frequency.value = 2850; const lfo = ctx.createOscillator(); lfo.frequency.value = 40; const lg = ctx.createGain(); lg.gain.value = 130; lfo.connect(lg); lg.connect(o.frequency);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02); g.gain.setValueAtTime(0.2, t0 + dur - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(master); o.start(t0); lfo.start(t0); o.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+    }
+  }
+  function thump(f0, f1, pk, dcy) { const t = ctx.currentTime, o = ctx.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dcy); const g = ctx.createGain(); env(g, t, pk, 0.004, dcy); o.connect(g); g.connect(master); o.start(t); o.stop(t + dcy + 0.06); }
+  function kick(power = 0.5) {
+    if (!ok()) return; const p = clamp(power, 0, 1); if (phat(p > 0.72 ? 'sut3' : p > 0.4 ? 'sut2' : 'sut1', 0.45 + p * 0.5, { k: 0.94 + RND() * 0.12, pan: ben() })) return;
+    noiseBurst(ctx.currentTime, 0.07, 'lowpass', 1400, 0.7, 0.25 + p * 0.35, 0.004); thump(140, 55, 0.35 + p * 0.3, 0.12);
+  }
+  function touch(v = 0.5) { if (!ok()) return; if (!phat('sut1', 0.12 + v * 0.30, { k: 1.12 + RND() * 0.22, pan: ben() })) thump(110, 60, 0.18 * v + 0.02, 0.08); }
+  function post() { if (ok() && !phat('cot', 0.8, { pan: ben() })) thump(880, 860, 0.12, 0.5); }
+  function net() { if (ok()) phat('luoi', 0.9, { pan: ben() }); }
+  function whoosh() {
+    if (!ok()) return; const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.25);
+    const g = ctx.createGain(); env(g, t, 0.26, 0.03, 0.35); s.connect(f); f.connect(g); g.connect(master); s.start(t, RND()); s.stop(t + 0.5);
+  }
+  function tick(last) { if (!ok()) return; const t = ctx.currentTime, o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = last ? 1320 : 990; const g = ctx.createGain(); env(g, t, last ? 0.10 : 0.06, 0.004, 0.09); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.13); }
+  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : TO; if (m) BL.im(); }
+  function tinh() { if (ctx && ctx.state !== 'running') { const q = ctx.resume(); if (q && q.catch) q.catch(() => {}); } }          // có máy tạm dừng tiếng trận đấu khi giọng đọc chạy: đọc xong thì bật lại
+  // iPad chuyển ứng dụng rồi quay lại: bộ phát tiếng bị hệ thống tạm ngưng, chạm vào màn hình là mở lại
+  addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume(); }, true); document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
+  const an = (f) => (...a) => { try { return f(...a); } catch (e) { if (window.__blLoi) window.__blLoi.push('âm thanh: ' + e.message); } };          // tiếng hỏng thì thôi, không bao giờ làm dừng trận đấu
+  return { init: () => { init(); BL.moKhoa(); }, whistle: an(whistle), kick: an(kick), touch: an(touch), post: an(post), net: an(net), cheer: an(cheer), miss: an(miss), khen: an(khen), hey: an(hey), start: an(start), canh: an(canh), nhip: an(nhip), su: an(su), whoosh: an(whoosh), tick: an(tick), setMuted, nhuong: an(nhuong), tinh, ngung: () => !!ctx && ctx.state !== 'running', isMuted: () => muted, get khi() { return kh; }, get __x() { return { ctx, master, khan, B, xin, hang, bNen, bHung }; } };
+})();
+
+/* =====================================================================
+   TAY CẦM (v47) – nối tay cầm PlayStation (DualSense, DualShock 4) hoặc Xbox với iPad, máy tính qua Bluetooth rồi chơi luôn
+   Trình duyệt cho đọc trạng thái tay cầm qua navigator.getGamepads() (Safari trên iPad có từ bản 10.3); mỗi khung hình đọc một lần, nút vừa nhấn thì gọi đúng hàm của nút trên màn hình, nên mọi luật chơi y như bấm tay.
+   Đang dùng tay cầm thì nút trên màn hình ẩn đi cho thoáng, dưới đáy hiện một dòng nhắc nút; chạm màn hình là nút hiện lại.
+   Lưu ý: Safari trên iPad khi trang đang ở chế độ toàn màn hình thì không báo nút L1 R1 L2 R2 (lỗi WebKit 311151) nên có tay cầm thì không bật toàn màn hình.
+   ===================================================================== */
+const TC = (() => {
+  const truoc = []; let dung = false, coPad = false, tim = 0, cx = 0, cy = 0, giu = null, lap = 0, phai = false, pad = null, chonCu = null;
+  const X = '<b class="px">✕</b>', O = '<b class="po">○</b>', V = '<b class="pv">□</b>', T = '<b class="pt">△</b>', L = (k) => `<b class="pl">${k}</b>`;
+  const DONG = {
+    ball: () => `${X} chuyền ${O} sút ${V} bổng ${T} chọc khe ${L('R1')} lừa ${L('R2')} nhanh ${L('L2')} che bóng`, cross: () => `${X} chuyền ${O} sút ${V} tạt ${T} chọc khe ${L('R1')} lừa ${L('R2')} nhanh`, chip: () => `${X} chuyền ${O} sút ${V} sút bổng ${T} chọc khe ${L('R1')} lừa ${L('R2')} nhanh`,
+    def: () => `${X} áp sát ${O} cướp ${V} xoạc ${T} gọi thủ môn ${L('L1')} đổi người ${L('R2')} nhanh`, set: () => `Cần trái xoay mũi tên · ${X} chuyền ${V} bổng ${T} chọc khe ${O} sút`, thr: () => `Cần trái xoay mũi tên · giữ ${X} ném ${V} ném bổng ${T} ném khe`, pen: () => `Cần trái chọn góc · giữ ${O} rồi thả`,
+    psoGk: () => 'Cần trái chọn hướng thủ môn bay người', head: () => `Bóng đang tới: ${O} đánh đầu ${X} đánh đầu chuyền`, one: () => `Bóng đang tới: ${O} sút 1 chạm ${X} chuyền 1 chạm ${L('R1')} giả vờ đỡ`,
+  };
+  const gk = (P, D) => `Cần trái xoay mũi tên · ${X} ném ${V} ném xa${P ? ` ${O} phát bóng` : ''}${D ? ` ${L('R1')} đặt bóng` : ''}`;
+  let dongCu = '';
+  function nhan(mode, P, D) { dongCu = mode.startsWith('gkh') ? gk(P, D) : (DONG[mode] || DONG.ball)(); if (dung) ve(); }
+  function ve() { const e = $('goiYTay'); if (!e) return; const hien = dung && currentScreen === 'play' && !demo; e.classList.toggle('an', !hien); if (hien && e.dataset.k !== dongCu) { e.dataset.k = dongCu; e.innerHTML = dongCu; } }
+  function bat(b) { if (dung === b) return; dung = b; document.body.classList.toggle('tayCam', b); if (b) { try { if (fsActive()) toggleFullscreen(false); } catch (e) { /* máy không có toàn màn hình */ } nhac('🎮 Đã nhận tay cầm'); } else tha(); ve(); if (!b) bo(); }
+  function nhac(chu) { const e = $('goiYChu'); if (!e) return; e.innerHTML = chu; $('goiY').classList.add('hien'); hints.until = gt + 2.5; if (currentScreen !== 'play') setTimeout(() => $('goiY').classList.remove('hien'), 2500); }
+  // rung nhẹ: sút, trúng cột, ghi bàn
+  function rung(manh, nhe, ms) { if (!dung || !pad) return; try { const a = pad.vibrationActuator; if (a && a.playEffect) { const q = a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: manh, weakMagnitude: nhe }); if (q && q.catch) q.catch(() => {}); } } catch (e) { /* tay cầm không rung được */ } }
+  function su(k, o) { if (!dung) return; if (k === 'ban') rung(o.doi ? 0.3 : 0.9, 0.7, o.doi ? 250 : 700); else if (k === 'cot') rung(0.7, 0.4, 180); else if ((k === 'sut' || k === 'dau') && o.p === controlled) rung(0.35, 0.5, 110); else if (k === 'cuop' && o.p === controlled) rung(0.25, 0.35, 90); }
+
+  /* ---------- trong trận ---------- */
+  const NUT = { 0: [() => duoiDown(), () => duoiUp()], 1: [() => shootDown(), () => shootUp()], 2: [() => lobDown(), () => lobUp()], 3: [() => trenDown(), () => trenUp()], 4: [() => { if (ball.owner !== controlled) manualSwitch(); }], 5: [() => trickDown()], 6: [() => { if (ball.owner === controlled) input.che = true; else input.giuKem = true; }, () => { input.che = input.giuKem = false; }], 7: [() => { input.touchSprint = true; }, () => { input.touchSprint = false; }] };
+  function tha() { input.joy = false; input.jx = input.jz = 0; input.touchSprint = false; input.che = input.giuKem = input.goiTM = input.giuCuop = false; for (let i = 0; i < 8; i++) truoc[i] = false; }
+
+  /* ---------- trong các màn hình chọn: cần trái hoặc phím mũi tên để di chuyển, ✕ bấm, ○ quay lại ---------- */
+  const goc = () => { for (const id of ['huongDan', 'ketThuc', 'tamDung', 'menu']) { const e = $(id); if (e && !e.classList.contains('an')) return e; } return null; };
+  const ds = () => { const g = goc(); return g ? [...g.querySelectorAll('button,input[type=checkbox],[role=button]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && !e.disabled && getComputedStyle(e).visibility !== 'hidden'; }) : []; };
+  function bo() { if (chonCu) chonCu.classList.remove('tcChon'); chonCu = null; }
+  function chon(e) { bo(); if (!e) return; chonCu = e; e.classList.add('tcChon'); try { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { /* máy cũ */ } }
+  function di(dx, dy) {
+    const D = ds(); if (!D.length) return; if (!chonCu || !D.includes(chonCu)) { chon(D.find((e) => /nutBatDau|nutTiep|nutDaLai|hdSau/.test(e.id)) || D[0]); return; }
+    const r = chonCu.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; let tot = 1e9, el = null;
+    for (const e of D) { if (e === chonCu) continue; const q = e.getBoundingClientRect(), ex = q.x + q.width / 2 - x, ey = q.y + q.height / 2 - y, doc_ = dx ? ex * dx : ey * dy, ngang = Math.abs(dx ? ey : ex); if (doc_ < 6) continue; const c = doc_ + ngang * 2.2; if (c < tot) { tot = c; el = e; } } if (el) chon(el);
+  }
+  function menu(i) {
+    if (i === 0) { const D = ds(); if (chonCu && D.includes(chonCu)) chonCu.click(); else di(0, 1); } else if (i === 1) { if (guideOpen()) dongHuongDan(); else if (currentScreen === 'pause') togglePause(false); } else if (i === 9) { if (currentScreen === 'pause') togglePause(false); } else if (i >= 12 && i <= 15) di([0, 0, -1, 1][i - 12], [-1, 1, 0, 0][i - 12]);
+  }
+
+  /* ---------- đọc mỗi khung hình ---------- */
+  function doc(dt) {
+    if (!navigator.getGamepads) return; if (!coPad) { tim -= dt; if (tim > 0) return; tim = 0.5; }
+    let P = null; try { for (const g of navigator.getGamepads()) if (g && g.connected && g.buttons.length >= 10 && g.axes.length >= 2) { P = g; if (g.mapping === 'standard') break; } } catch (e) { return; } coPad = !!P; pad = P; if (!P) { if (dung) bat(false); return; }
+    const B = P.buttons, nh = (i) => !!(B[i] && (B[i].pressed || B[i].value > 0.45)), tron = (v) => (Math.abs(v || 0) < 0.14 ? 0 : v); let ax = tron(P.axes[0]), ay = tron(P.axes[1]); const rx = tron(P.axes[2]), ry = tron(P.axes[3]); if (nh(14)) ax = -1; if (nh(15)) ax = 1; if (nh(12)) ay = -1; if (nh(13)) ay = 1;
+    let dong = Math.hypot(ax, ay) > 0.3 || Math.hypot(rx, ry) > 0.5; const n = Math.min(17, B.length), moi = []; for (let i = 0; i < n; i++) { const q = nh(i); if (q !== !!truoc[i]) { moi.push([i, q]); truoc[i] = q; } if (q) dong = true; }
+    if (!dung) { if (!dong) return; bat(true); for (const m of moi) truoc[m[0]] = m[1]; }
+    const choi = currentScreen === 'play' && !demo && !guideOpen() && !paused; if (!choi || !chonCu) ve();
+    if (choi) {
+      bo(); const m = Math.hypot(ax, ay); if (m > 0.18) { const k = Math.min(1, (m - 0.14) / 0.78) / m; input.joy = true; input.jx = ax * k; input.jz = ay * k; cx = 1; } else if (cx) { cx = 0; input.joy = false; input.jx = input.jz = 0; }
+      const nhay = state === 'replay' || state === 'intro' || state === 'goal';
+      for (const [i, q] of moi) { if (nhay && q && (i === 0 || i === 1)) { if (state === 'replay') endReplay(); else if (state === 'intro') endIntro(); continue; } if (state === 'replay' && q && i === 3) { gocKhac(); continue; } if (i === 9 && q) { togglePause(); continue; } const h = NUT[i]; if (!h) continue; if (q) h[0](); else if (h[1]) h[1](); }
+      const r = Math.hypot(rx, ry); if (r > 0.75 && !phai) { phai = true; trickDown(); } else if (r < 0.35) phai = false;          // gạt cần phải: lừa bóng
+    } else {
+      for (const [i, q] of moi) if (q) menu(i); const h = Math.abs(ax) > Math.abs(ay) ? [Math.sign(ax), 0] : [0, Math.sign(ay)], co = Math.hypot(ax, ay) > 0.55 && !nh(12) && !nh(13) && !nh(14) && !nh(15); if (!co) { giu = null; lap = 0; } else { const k = h.join(); if (giu !== k) { giu = k; lap = 0.38; di(h[0], h[1]); } else if ((lap -= dt) < 0) { lap = 0.14; di(h[0], h[1]); } }
+    }
+  }
+  addEventListener('gamepadconnected', () => { tim = 0; }); addEventListener('gamepaddisconnected', () => { tim = 0; coPad = false; }); addEventListener('pointerdown', (e) => { if (dung && e.pointerType !== 'mouse') bat(false); }, true);
+  const an = (f) => (...a) => { try { return f(...a); } catch (e) { if (window.__blLoi) window.__blLoi.push('tay cầm: ' + e.message); } };
+  return { doc: an(doc), nhan: an(nhan), su: an(su), co: () => coPad, get dung() { return dung; } };
 })();
 
 /* =====================================================================
@@ -1951,7 +2182,7 @@ const TRAITS = ['bắt bóng giỏi', 'cướp bóng giỏi', 'chạy nhanh', 'c
 // Kho tên ngẫu nhiên cho đội bạn (tách tên bạn nam / bạn nữ để khớp kiểu tóc)
 const BOY_NAMES = ['Tuấn', 'Hùng', 'Long', 'Phúc', 'Quân', 'Huy', 'Duy', 'Thành', 'Vinh', 'Hoàng', 'Lâm', 'Khang', 'Kiên', 'Tùng', 'Đạt', 'Trung', 'Sơn', 'Hiếu', 'Bình', 'Phong', 'Dũng', 'Hải', 'Bách', 'Khôi', 'Thắng', 'Toàn', 'Việt', 'Đông', 'Tâm', 'Nhân', 'Thái', 'Trí'];
 const GIRL_NAMES = ['Linh', 'Mai', 'Ngọc', 'Vy', 'Hà', 'Trang', 'Thư', 'Chi', 'Nhi', 'My', 'Hân', 'Anh'];
-const settings = { home: 'Đội Times', away: 'Đội Bạn', kit: 'timesdo', aoTu: null, level: 'easy', minutes: 5, hints: true, autoRun: true, intro: true, seenGuide: false, fouls: true, gfx: 'auto', may: 'vua', nut: 'gon', replay: true, names: DEFAULT_NAMES.slice(), girls: DEFAULT_NAMES.map(() => false),
+const settings = { home: 'Đội Times', away: 'Đội Bạn', kit: 'timesdo', aoTu: null, level: 'easy', minutes: 5, hints: true, autoRun: true, intro: true, seenGuide: false, fouls: true, gfx: 'auto', may: 'vua', nut: 'ps', nutV: 0, replay: true, names: DEFAULT_NAMES.slice(), girls: DEFAULT_NAMES.map(() => false),
   mode: 'f5', form7: '2-3-1', form11: '4-4-2', style: 'bal', vietVi: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('bongda_times_school') || '{}')); } catch (e) { /* trình duyệt chặn bộ nhớ: dùng mặc định */ }
 if (!Array.isArray(settings.names) || settings.names.length < 5) settings.names = DEFAULT_NAMES.slice();
@@ -4024,6 +4255,7 @@ function gkStep(p, tx, tz, speed) {
   if (!p.gkGo) { p.dvx = p.dvz = 0; return; }
   const v = Math.min(speed, Math.max(0.5, d * 2.6)) / d; p.dvx = (tx - p.x) * v; p.dvz = (tz - p.z) * v;
 }
+const goiDuocTM = () => input.goiTM && !demo && !pso && state === 'play' && !(ball.owner && (ball.owner.team === 0 || ball.owner.setUntil > gt)) && Math.hypot(ball.x + teams[0].dir * HL, ball.z) < LON(36, 26, 20);
 function aiKeeper(p, dt) {
   const t = p.t, L = t.ai, inward = t.dir, gx = -inward * HL, b = ball; p.gkEm = false;
   if (DT.tmBan(p)) { p.dvx = p.dvz = 0; return; }                          // (v33) đang bắt, bay người, ném bóng: máy chuyển động lo
@@ -4118,6 +4350,10 @@ function aiKeeper(p, dt) {
     tx = gx + inward * Math.max(0.35, ra * ux); tz = clamp(ra * uz * 1.08, -GOAL_HW + 0.25, GOAL_HW - 0.25);
     if (distBall < 5.5) speed = L.gkSpeed * 1.15;
     if (distBall < 5.5 && (ho > 1.25 || dist2(p, b) < 1.5)) { tx = b.x; tz = b.z; speed = L.gkSpeed * 1.3; gap = true; }          // bóng xa chân người dẫn, hoặc đã ở ngay trước mặt: lao ra ôm bóng
+  }
+  // (v47) GỌI THỦ MÔN – giữ nút △ khi đội bạn có bóng hoặc bóng lỏng ở phần sân nhà: thủ môn lao ra chặn. Không lao ra khi bóng đang bay vào khung thành (phải cản trước đã), không ra xa quá vòng cấm vài bước
+  if (!claim && t.idx === 0 && goiDuocTM() && !(towards > 6 && !b.owner)) {
+    const xa = Math.hypot(b.x - gx, b.z) || 1, toiDa = LON(20, 14, 11), k = Math.min(1, toiDa / xa), o = b.owner, cho = o ? 0.5 : 0; tx = gx + (b.x + b.vx * 0.15 - gx) * k + inward * -cho; tz = (b.z + b.vz * 0.15) * k; speed = Math.max(L.gkSpeed * 1.5, 5.6); gap = true;
   }
   // (v40) bóng còn xa: thủ môn lùi về vị trí, mặt vẫn hướng ra bóng (3 m/giây). Trước đây phát bóng xong là quay lưng chạy về
   if (!gap && distBall > LON(30, 20, 15)) speed = Math.min(speed, 3.0);
@@ -4274,13 +4510,14 @@ function movePlayers(dt) {
    Vì sao đổi: bộ cũ có bóng là hiện 6 nút, nút NHANH phải giữ bằng đúng ngón cái dùng để SÚT, CHUYỀN nên đang chạy nhanh muốn chuyền thì phải nhả tay.
    Nay: kéo cần ra ngoài vòng tròn = chạy nhanh (bỏ nút NHANH); nhấn CHUYỀN = chuyền vào chân, giữ CHUYỀN = chọc khe (bỏ nút KHE).
    Bộ 6 nút cũ vẫn chọn lại được trong Tuỳ chọn (settings.nut = 'du'). */
-const nutGon = () => settings.nut !== 'du', KHE_TU = 0.75;          // (v35) giữ CHUYỀN đủ 0,6 giây (0,75 thanh lực) mới thành chọc khe. Trước là 0,3 giây: trẻ bấm hơi lâu một chút là bóng bị chọc vào khoảng trống, đi xa và lệch hướng
+const nutPS = () => settings.nut === 'ps', nutGon = () => settings.nut !== 'du', KHE_TU = 0.75;          // (v47) nutPS: 4 nút hình thoi như tay cầm PlayStation + 1 nút vai. nutGon: kiểu nút to có hình (gồm cả kiểu PlayStation), kéo cần ra ngoài vòng để chạy nhanh
+//          // (v35) giữ CHUYỀN đủ 0,6 giây (0,75 thanh lực) mới thành chọc khe. Trước là 0,3 giây: trẻ bấm hơi lâu một chút là bóng bị chọc vào khoảng trống, đi xa và lệch hướng
 const giuDuocKhe = (c) => !!c && ball.owner === c && !(c.setUntil > gt) && !(c.isGK && ball.hands);
-const giuKhe = () => nutGon() && input.pCharging === 'pass' && input.pCharge >= KHE_TU && !!controlled && ball.owner === controlled && !(controlled.setUntil > gt) && !(controlled.isGK && ball.hands);
+const giuKhe = () => nutGon() && !nutPS() && input.pCharging === 'pass' && input.pCharge >= KHE_TU && !!controlled && ball.owner === controlled && !(controlled.setUntil > gt) && !(controlled.isGK && ball.hands);
 // CHỐNG BẤM NHẦM: đang bấm CƯỚP, ĐỔI NGƯỜI, XOẠC liên tiếp mà vừa giành được bóng thì cùng chỗ đó đã thành SÚT, CHUYỀN, BỔNG → bỏ qua lần bấm đến quá sát
 const BAM = { sut: -9, chuyen: -9, bong: -9 };
 function bamNham(k) { if (ball.owner !== controlled && !incomingBall(controlled)) { BAM[k] = gt; return false; } return gt - BAM[k] < 0.45; }
-const input = { giuCuop: false, sprintJoy: false, aimZ: 0, shootAt: -9, kx: 0, kz: 0, jx: 0, jz: 0, joy: false, mx: 0, mz: 0, m: 0, sprint: false, touchSprint: false, charging: false, charge: 0, pCharging: null, pCharge: 0 };
+const input = { giuCuop: false, giuKem: false, goiTM: false, che: false, sprintJoy: false, aimZ: 0, shootAt: -9, kx: 0, kz: 0, jx: 0, jz: 0, joy: false, mx: 0, mz: 0, m: 0, sprint: false, touchSprint: false, charging: false, charge: 0, pCharging: null, pCharge: 0 };
 const keys = {};
 
 function setControlled(p) {
@@ -4311,10 +4548,19 @@ function manualSwitch() {
   if (best) setControlled(best);
 }
 
+// (v47) ÁP SÁT – giữ nút ✕ khi đội bạn có bóng (như giữ X trong EA SPORTS FC): tự chạy tới đứng chắn giữa người có bóng và khung thành nhà, cách chừng 1,5 m, mặt luôn hướng vào bóng, người ta rê sang đâu thì chặn sang đó.
+// Chưa thò chân: thấy bóng hở thì bấm ○ CƯỚP. Kéo cần thì xê dịch chỗ đứng theo cần tối đa 1,1 m (muốn ép ra biên hay chặn vào trong là tuỳ con). Bóng lỏng thì chạy tới lấy
+function apSat(p, o, m, mx, mz, sp) {
+  const b = ball; if (!o) { if (b.y > 1.6 && Math.hypot(b.vx, b.vz) > 9) { p.dvx = mx * sp; p.dvz = mz * sp; } else chase(p, { speed: 6.0 * p.spd, pressMul: 1 }); return; }
+  if (o.isGK && b.hands) { p.dvx = mx * sp; p.dvz = mz * sp; return; }
+  const gx = -p.t.dir * HL, d = dist2(p, b), R = LON(1.9, 1.6, 1.45); let nx = gx - b.x, nz = -b.z * 0.85; const n = Math.hypot(nx, nz) || 1; nx /= n; nz /= n;
+  let X = b.x + o.vx * 0.28 + nx * R, Z = b.z + o.vz * 0.28 + nz * R; if (m > 0.3) { X += mx * 1.1; Z += mz * 1.1; }
+  if (d < 6) p.kemT = gt; moveTo(p, clamp(X, -HL + 0.4, HL - 0.4), clamp(Z, -HW + 0.3, HW - 0.3), 6.1 * p.spd);
+}
 // (v45) CHE BÓNG: đang có bóng, thả cần quá nửa giây mà đối thủ áp tới trong 2,1 m thì cầu thủ tự quay lưng về phía đối thủ, lấy thân che bóng và nhích đi từng bước nhỏ.
 // Vì sao: trẻ hay buông cần để nghĩ xem chuyền cho ai; trước đây cầu thủ đứng phơi bóng ra trước mặt đối thủ. Gần khung thành đội bạn thì không tự xoay (con đang chuẩn bị sút). Mức Khó không có trợ giúp này
-function cheBong(p) {
-  if (settings.level === 'hard' || Math.hypot(teams[p.team].dir * HL - p.x, p.z) < LON(20, 14, 10)) return false;
+function cheBong(p, tay) {          // tay: con đang giữ L2 trên tay cầm
+  if (!tay && (settings.level === 'hard' || Math.hypot(teams[p.team].dir * HL - p.x, p.z) < LON(20, 14, 10))) return false;
   let q = null, d = 2.1; for (const o of teams[1 - p.team].players) { const k = dist2(o, p); if (k < d) { d = k; q = o; } } if (!q) return false;
   let l = Math.atan2(p.x - q.x, p.z - q.z) - p.face; l = Math.atan2(Math.sin(l), Math.cos(l)); if (Math.abs(l) < 0.6 && d > 1.3) { p.dvx = p.dvz = 0; return true; }
   const h = p.face + clamp(l, -1.0, 1.0), v = Math.abs(l) > 0.6 ? 1.6 : 0.9, x = p.x + Math.sin(h) * 0.9, z = p.z + Math.cos(h) * 0.9; if (Math.abs(x) > HL - 0.5 || Math.abs(z) > HW - 0.4) { p.dvx = p.dvz = 0; return true; }
@@ -4401,6 +4647,8 @@ function updateHuman(p, dt) {
   } else if (input.giuCuop && !has && o && o.team !== 0 && gt >= (p.fooledUntil || 0) && !spHold() && !spKeep() && dist2(p, ball) < 18 && !(m > 0.3 && dist2(p, ball) > 1.5 && (mx * (ball.x - p.x) + mz * (ball.z - p.z)) / (dist2(p, ball) * m) < -0.2)) {
     // GIỮ CƯỚP (như giữ D trong FC Online): tự chạy áp sát người có bóng, tới tầm thì tự thò chân; kéo cần ngược hướng bóng thì nghe theo cần
     chase(p, { speed: 6.0 * p.spd, pressMul: 1 }); if (p.tackleCD <= 0 && dist2(p, ball) < 1.35) standTackle(p);
+  } else if (input.giuKem && !has && !spHold() && !spKeep() && gt >= (p.fooledUntil || 0) && dist2(p, ball) < 24 && (!o || o.team !== 0)) {
+    apSat(p, o, m, mx, mz, sp);
   } else if (m === 0 && settings.autoRun && !has && spHold()) {
     p.dvx = 0; p.dvz = 0;                   // đội bạn chờ đá phạt / phạt đền: đứng yên giữ hàng rào, không tự chạy vào bóng
   } else if (m === 0 && settings.autoRun && !has) {
@@ -4409,7 +4657,7 @@ function updateHuman(p, dt) {
     if (!o && d < 14) chase(p, { speed: 4.8 });
     else if (o && o.team !== 0 && d < 9) moveTo(p, ball.x, ball.z, 4.4);
     else { p.dvx = 0; p.dvz = 0; }
-  } else if (has && m === 0 && input.tha > 0.45 && !p.isGK && cheBong(p)) { /* đang che bóng, xem cheBong */
+  } else if (has && !p.isGK && (input.che || (m === 0 && input.tha > 0.45)) && cheBong(p, input.che)) { /* đang che bóng, xem cheBong */
   } else { p.dvx = mx * sp; p.dvz = mz * sp; }
   if (input.charging) {
     if (!has) input.charging = false;
@@ -5326,7 +5574,7 @@ function passHold(kind) {
 // Thả nút: đá với lực đã lấy (đang giữ nút khác hoặc đã mất bóng thì thôi). Bóng chết thì đá theo mũi tên
 function passRelease(kind) {
   if (input.pCharging !== kind) return;
-  const khe = kind === 'pass' && giuKhe(); let w = Math.min(1, input.pCharge); if (khe) { kind = 'through'; w = clamp((w - KHE_TU) / (1 - KHE_TU), 0, 1); } else if (kind === 'pass' && nutGon() && controlled && !(controlled.setUntil > gt) && !(controlled.isGK && ball.hands)) w = clamp(w / KHE_TU, 0, 1) * 0.55; input.pCharging = null;
+  const khe = kind === 'pass' && giuKhe(); let w = Math.min(1, input.pCharge); if (khe) { kind = 'through'; w = clamp((w - KHE_TU) / (1 - KHE_TU), 0, 1); } else if (kind === 'pass' && nutGon() && controlled && !(controlled.setUntil > gt) && !(controlled.isGK && ball.hands)) w = nutPS() ? w * 0.73 : clamp(w / KHE_TU, 0, 1) * 0.55; input.pCharging = null;
   const c = controlled;
   if (!c || ball.owner !== c || state !== 'play' || paused) return;
   if (gkHandsCtl(c)) { gkRelease(c, kind, w); return; }                 // (v19c) thủ môn cầm bóng: NÉM / NÉM XA / PHÁT BÓNG
@@ -5356,6 +5604,12 @@ function throughDown() {
 }
 function throughUp() { passRelease('through'); }
 function slideDown() { if (canAct()) slideTackle(controlled); }
+// (v47) BỘ NÚT KIỂU PLAYSTATION (dùng chung cho nút trên màn hình và tay cầm thật): ✕ chuyền / áp sát · ○ sút / cướp · □ bổng, tạt / xoạc · △ chọc khe / gọi thủ môn · nút vai: lừa / đổi người
+function duoiDown() { if (!canAct()) return; const c = controlled; if (ball.owner === c || incomingBall(c)) passDown(); else { BAM.chuyen = gt; input.giuKem = true; showHint('kem'); } }
+function duoiUp() { input.giuKem = false; passUp(); }
+function trenDown() { if (!canAct()) return; if (ball.owner === controlled) throughDown(); else { input.goiTM = true; showHint('goiTM'); } }
+function trenUp() { input.goiTM = false; throughUp(); }
+function vaiDown() { if (!canAct()) return; if (ball.owner !== controlled && lastMode === 'def') manualSwitch(); else trickDown(); }
 
 addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
@@ -5389,7 +5643,7 @@ addEventListener('keyup', (e) => {
   if (e.code === 'KeyJ') lobUp();
   if (e.code === 'KeyI') throughUp();
 });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.giuCuop = false; input.charging = false; input.pCharging = null; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.giuCuop = input.giuKem = input.goiTM = input.che = false; input.charging = false; input.pCharging = null; });
 
 // Cần điều khiển ảo: chạm vào nửa trái màn hình ở đâu thì cần xuất hiện ở đó
 (function setupTouch() {
@@ -5434,11 +5688,12 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.gi
   // (v37) Anh Nam: "nút cướp bóng và nút đổi người nên thay cho nhau". Khi không có bóng: nút to ở góc phải là ĐỔI NGƯỜI, nút bên trái là CƯỚP.
   // Ngón bấm theo nhãn đang hiện; nhả tay thì nhả đúng việc đã bấm dù nhãn vừa đổi. BAM ghi theo chỗ bấm để giành được bóng là không sút, chuyền nhầm.
   const haiViec = (cho, co, thu) => { let f = null; return [() => { const d = lastMode === 'def'; f = d ? thu : co; f[0](); if (d) { BAM.sut = BAM.chuyen = -9; BAM[cho] = gt; } }, () => { if (f) f[1](); f = null; }]; };
-  bind($('nutSut'), ...haiViec('sut', [shootDown, shootUp], [passDown, passUp]));
-  bind($('nutChuyen'), ...haiViec('chuyen', [passDown, passUp], [shootDown, () => { input.giuCuop = false; }]));
+  const theoKieu = (ps, cu) => { let f = null; return [() => { f = nutPS() ? ps : cu; f[0](); }, () => { if (f && f[1]) f[1](); f = null; }]; };          // (v47) nhả tay thì nhả đúng việc đã bấm dù vừa đổi kiểu nút
+  bind($('nutSut'), ...theoKieu([shootDown, shootUp], haiViec('sut', [shootDown, shootUp], [passDown, passUp])));
+  bind($('nutChuyen'), ...theoKieu([duoiDown, duoiUp], haiViec('chuyen', [passDown, passUp], [shootDown, () => { input.giuCuop = false; }])));
   bind($('nutXoac'), lobDown, lobUp);
-  bind($('nutKhe'), throughDown, throughUp);
-  bind($('nutLua'), trickDown);
+  bind($('nutKhe'), ...theoKieu([trenDown, trenUp], [throughDown, throughUp]));
+  bind($('nutLua'), ...theoKieu([vaiDown, null], [trickDown, null]));
   bind($('nutTangToc'), () => { input.touchSprint = true; }, () => { input.touchSprint = false; });
   // VÙNG ĐỆM quanh cụm nút: ngón tay trẻ hay chạm lệch ra mép; chạm vào khe giữa các nút hoặc sát ngoài mép thì tính cho nút gần nhất (trong vòng 6 mm)
   $('vungNut').addEventListener('pointerdown', (e) => {
@@ -5455,102 +5710,14 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.gi
   const drop = () => {
     release();
     for (const el of held.values()) el.classList.remove('nhan');
-    held.clear(); input.giuCuop = false; input.charging = false; input.pCharging = null; input.touchSprint = false;
+    held.clear(); input.giuCuop = input.giuKem = input.goiTM = false; input.charging = false; input.pCharging = null; input.touchSprint = false;
   };
   addEventListener('blur', drop);
   document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 })();
 
-/* =====================================================================
-   9. ÂM THANH – tổng hợp bằng WebAudio
-   Trình duyệt chỉ cho phát âm thanh sau khi người dùng chạm/bấm,
-   nên Sound.init() được gọi ở nút "VÀO SÂN!".
-   ===================================================================== */
-const Sound = (() => {
-  // ÂM THANH (v30): các tiếng dựng sẵn bằng phép tính (thư mục am/): còi bi, sút, lưới, cột, trẻ reo "Vào!", hô "Việt Nam!", trống trường, nền sân
-  // trường / phố / làng quê / khán đài. Vì sao dùng tệp thay vì tạo tiếng ngay trong trang: tiếng đám đông cần hàng chục giọng chồng nhau, tính
-  // trong lúc chơi sẽ làm khựng hình. Tệp nào chưa tải kịp thì phát tiếng tổng hợp đơn giản như bản cũ, không bao giờ im bặt.
-  let ctx = null, master = null, noise = null, muted = false, nen = null, hoLuc = 25, hat = 7919, tiecLuc = -9;
-  const B = {}, xin = {}, TO = 0.85, HOA = 0.8;          // TO: âm lượng chung; HOA: đoạn gối nhau giữa 2 lượt của nền (giây)
-  const RND = () => { hat = (hat * 1664525 + 1013904223) >>> 0; return hat / 4294967296; };      // ngẫu nhiên riêng, không đụng tới ngẫu nhiên của luật chơi
-  const svd = () => settings.venue === 4 && CO.includes(4), duoi = () => (svd() ? 'svd' : 'tre');
-  async function nap(ten) {
-    if (xin[ten] || !ctx) return; xin[ten] = 1;
-    try { const r = await fetch(`am/${ten}.m4a`); if (!r.ok) throw 0; const a = await r.arrayBuffer(); B[ten] = await new Promise((ok, loi) => { const q = ctx.decodeAudioData(a, ok, loi); if (q && q.catch) q.catch(() => {}); }); } catch (e) { setTimeout(() => { xin[ten] = 0; }, 8000); }
-  }
-  function init() {
-    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain(); master.gain.value = muted ? 0 : TO; const nenDinh = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;      // chặn đỉnh: nhiều tiếng cùng lúc không bị rè
-      if (nenDinh) { nenDinh.threshold.value = -10; nenDinh.ratio.value = 6; nenDinh.attack.value = 0.004; nenDinh.release.value = 0.18; master.connect(nenDinh); nenDinh.connect(ctx.destination); } else master.connect(ctx.destination);
-      const len = ctx.sampleRate * 2; noise = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = RND() * 2 - 1;
-      for (const t of ['coi', 'coi_dai', 'sut1', 'sut2', 'sut3', 'luoi', 'cot']) nap(t); napSan();
-    } catch (e) { ctx = null; }
-  }
-  function napSan() { for (const t of [`reo_${duoi()}`, `tiec_${duoi()}`, `ho_${duoi()}`, settings.venue === 3 ? 'trong_hoi' : 'trong_truong']) nap(t); }
-  const ok = () => ctx && !muted && ctx.state === 'running';
-  // phát 1 tiếng: g = to nhỏ, o.k = cao độ, o.pan = lệch trái phải, o.tre = chờ bao nhiêu giây
-  function phat(ten, g = 1, o = {}) {
-    const b = B[ten]; if (!b) { nap(ten); return false; }
-    const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.playbackRate.value = o.k || 1; v.gain.value = g; s.connect(v);
-    if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = clamp(o.pan, -0.8, 0.8); v.connect(p); p.connect(master); } else v.connect(master);
-    s.start(ctx.currentTime + (o.tre || 0)); return true;
-  }
-  const ben = () => { try { return (ball.x - camera.position.x) / 16; } catch (e) { return 0; } };      // tiếng bóng nghe ở phía quả bóng trên màn hình
-  // NỀN: 1 băng 18 giây lặp mãi, lượt sau gối lên lượt trước; đổi sân thì băng cũ nhỏ dần, băng mới to dần
-  function canh(v, gio) {
-    if (!ctx || ctx.state !== 'running') return; const ten = v === 4 ? 'nen_4' : `nen_${v}_${gio}`, t = ctx.currentTime;
-    if (!nen || nen.ten !== ten) { if (nen) nen.g.gain.setTargetAtTime(0, t, 0.5); nen = { ten, g: ctx.createGain(), toi: 0 }; nen.g.gain.value = 0; nen.g.gain.setTargetAtTime(1, t, 0.9); nen.g.connect(master); nap(ten); napSan(); }
-    const b = B[ten]; if (!b) { nap(ten); return; }
-    if (t > nen.toi - 2.5) {
-      const s0 = Math.max(t + 0.05, nen.toi), s = ctx.createBufferSource(), e = ctx.createGain(), T = b.duration; s.buffer = b;
-      e.gain.setValueAtTime(nen.toi ? 0.0001 : 1, s0); if (nen.toi) e.gain.linearRampToValueAtTime(1, s0 + HOA); e.gain.setValueAtTime(1, s0 + T - HOA); e.gain.linearRampToValueAtTime(0.0001, s0 + T); s.connect(e); e.connect(nen.g); s.start(s0); nen.toi = s0 + T - HOA;
-    }
-    // thỉnh thoảng các bạn hô "Việt Nam!", "Cố lên!" theo nhịp trống
-    if (ok() && !demo && state === 'play' && !pso) { hoLuc -= 0.5; if (hoLuc <= 0) { hoLuc = 34 + RND() * 26; phat(`ho_${duoi()}`, svd() ? 0.55 : 0.42, { pan: RND() * 0.8 - 0.4 }); } }
-  }
-  function env(g, t0, peak, a, dcy) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dcy); }
-  function noiseBurst(t0, dur, type, freq, q, peak, a) {
-    const s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-    const g = ctx.createGain(); env(g, t0, peak, a, dur); s.connect(f); f.connect(g); g.connect(master); s.start(t0, RND()); s.stop(t0 + a + dur + 0.05);
-  }
-  function whistle(n = 1, long = false) {
-    if (!ok()) return; let co = true; for (let i = 0; i < n; i++) co = phat(long && i === n - 1 ? 'coi_dai' : 'coi', 0.62, { tre: i * 0.42 }) && co; if (co) return;
-    const t = ctx.currentTime;
-    for (let i = 0; i < n; i++) {
-      const t0 = t + i * 0.4, dur = long && i === n - 1 ? 0.9 : 0.24, o = ctx.createOscillator(); o.frequency.value = 2850; const lfo = ctx.createOscillator(); lfo.frequency.value = 40; const lg = ctx.createGain(); lg.gain.value = 130; lfo.connect(lg); lg.connect(o.frequency);
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02); g.gain.setValueAtTime(0.2, t0 + dur - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(master); o.start(t0); lfo.start(t0); o.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
-    }
-  }
-  function thump(f0, f1, pk, dcy) { const t = ctx.currentTime, o = ctx.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dcy); const g = ctx.createGain(); env(g, t, pk, 0.004, dcy); o.connect(g); g.connect(master); o.start(t); o.stop(t + dcy + 0.06); }
-  function kick(power = 0.5) {
-    if (!ok()) return; const p = clamp(power, 0, 1); if (phat(p > 0.72 ? 'sut3' : p > 0.4 ? 'sut2' : 'sut1', 0.45 + p * 0.5, { k: 0.94 + RND() * 0.12, pan: ben() })) return;
-    noiseBurst(ctx.currentTime, 0.07, 'lowpass', 1400, 0.7, 0.25 + p * 0.35, 0.004); thump(140, 55, 0.35 + p * 0.3, 0.12);
-  }
-  function touch(v = 0.5) { if (!ok()) return; if (!phat('sut1', 0.12 + v * 0.30, { k: 1.12 + RND() * 0.22, pan: ben() })) thump(110, 60, 0.18 * v + 0.02, 0.08); }
-  function post() { if (ok() && !phat('cot', 0.8, { pan: ben() })) thump(880, 860, 0.12, 0.5); }
-  function net() { if (ok()) phat('luoi', 0.9, { pan: ben() }); }
-  function cheer(ta = true, k = 1) {          // ta: đội mình ghi bàn → reo vang; thủng lưới → tiếng tiếc, đội bạn reo nhỏ phía xa
-    if (!ok()) return; if (ta ? phat(`reo_${duoi()}`, 0.95 * k) : (phat(`tiec_${duoi()}`, 0.75), phat(`reo_${duoi()}`, 0.30, { pan: 0.6 }))) return;
-    const t = ctx.currentTime; noiseBurst(t, 2.6, 'bandpass', 900, 0.6, 0.38, 0.35); noiseBurst(t + 0.1, 2.2, 'bandpass', 2400, 1.2, 0.12, 0.3);
-  }
-  function miss() { if (!ok() || ctx.currentTime - tiecLuc < 3) return; tiecLuc = ctx.currentTime; phat(`tiec_${duoi()}`, 0.55); }      // sút hụt, bị cản: "Ồ…"
-  function start() { if (!ok()) return; hoLuc = 18 + RND() * 10; if (svd()) phat('ho_svd', 0.7, { tre: 1.2 }); else { const t = settings.venue === 3 ? 'trong_hoi' : 'trong_truong'; if (!phat(t, 0.8, { tre: 0.4 })) setTimeout(() => ok() && phat(t, 0.8), 900); } }      // vào trận: trống trường / trống hội / hô vang
-  function whoosh() {
-    if (!ok()) return; const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.25);
-    const g = ctx.createGain(); env(g, t, 0.26, 0.03, 0.35); s.connect(f); f.connect(g); g.connect(master); s.start(t, RND()); s.stop(t + 0.5);
-  }
-  function tick(last) { if (!ok()) return; const t = ctx.currentTime, o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = last ? 1320 : 990; const g = ctx.createGain(); env(g, t, last ? 0.10 : 0.06, 0.004, 0.09); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.13); }
-  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : TO; if (m) BL.im(); }
-  function nhuong(b) { if (nen && ctx) nen.g.gain.setTargetAtTime(b ? 0.55 : 1, ctx.currentTime, b ? 0.12 : 0.4); }          // (v46) đang đọc lời bình: tiếng khán giả nhỏ lại một chút cho dễ nghe
-  function tinh() { if (ctx && ctx.state !== 'running') { const q = ctx.resume(); if (q && q.catch) q.catch(() => {}); } }          // (v46) có máy tạm dừng tiếng trận đấu khi giọng đọc chạy: đọc xong thì bật lại
-  // iPad chuyển ứng dụng rồi quay lại: bộ phát tiếng bị hệ thống tạm ngưng, chạm vào màn hình là mở lại
-  addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume(); }, true); document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
-  return { init: () => { init(); BL.moKhoa(); }, whistle, kick, touch, post, net, cheer, miss, start, canh, whoosh, tick, setMuted, nhuong, tinh, ngung: () => !!ctx && ctx.state !== 'running', isMuted: () => muted };
-})();
+// 9. ÂM THANH: xem js/am_thanh.js
 
 /* =====================================================================
    10. LUẬT TRẬN ĐẤU, GIAO DIỆN, VÒNG LẶP
@@ -7277,15 +7444,28 @@ const HINH_NUT = {
   doi: '<circle cx="7" cy="6.5" r="3.1" fill="currentColor" stroke="none"/><path d="M1.8 18.500c0-4.5 2-6.5 5.2-6.500s5.2 2 5.2 6.500z" fill="currentColor" stroke="none"/><path d="M14.5 7h7M18.5 3.800L21.7 7l-3.2 3.200M21.5 16h-7M17.5 12.800L14.3 16l3.2 3.2"/>',
   dau: '<circle cx="9" cy="13" r="4.6" fill="currentColor" stroke="none"/><path d="M2 22.500c.6-3.2 3.2-4.2 7-4.200s6.4 1 7 4.2" /><circle cx="18" cy="5" r="3.2" fill="currentColor" stroke="none"/>',
   dat: '<circle cx="12" cy="17.5" r="3.8" fill="currentColor" stroke="none"/><path d="M12 2.500v8M7.8 7l4.2 4.200L16.2 7"/>',
+  kem: '<circle cx="6.5" cy="6.2" r="3.1" fill="currentColor" stroke="none"/><path d="M1.5 18.500c0-4.500 1.900-6.700 5-6.700s5 2.200 5 6.700z" fill="currentColor" stroke="none"/><path d="M22 12h-7.500M17.500 8.500L14 12l3.500 3.500M14.5 4.500v15" />',
+  tm: '<path d="M6 21v-6.500L3.600 10c-.6-1.300 1-2.400 2-1.300L7.300 11V4.300c0-1.600 2.300-1.600 2.300 0V3c0-1.700 2.400-1.700 2.400 0v1.200c0-1.600 2.400-1.600 2.400 0v1.600c0-1.500 2.300-1.500 2.300 0V15c0 2.500-1 4-2 6z" fill="currentColor" stroke="none"/><path d="M19.500 8.500l2.500 3-2.500 3"/>',
 };
 const nhanHinh = (h, chu) => `<div class="hinhNut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT[h]}</svg><b>${chu}</b></div>`;
-let lastGon = null, lastKhe = false, lastKoSut = false;
+let lastGon = null, lastKhe = false, lastKoSut = false, lastNut = '';
 function nhanGon(mode, gk, gkD) {
   const def = mode === 'def';
   $('nutSut').innerHTML = gk ? nhanHinh('bong', 'PHÁT BÓNG') : def ? nhanHinh('doi', 'ĐỔI NGƯỜI') : mode === 'head' ? nhanHinh('dau', 'ĐÁNH ĐẦU') : nhanHinh('sut', 'SÚT');
   $('nutChuyen').innerHTML = def ? nhanHinh('cuop', 'CƯỚP') : gk || mode === 'thr' ? nhanHinh('chuyen', 'NÉM') : nhanHinh('chuyen', 'CHUYỀN'); $('nutChuyen').classList.remove('khe');
   $('nutXoac').innerHTML = def ? nhanHinh('xoac', 'XOẠC') : gk ? nhanHinh('bong', 'NÉM XA') : mode === 'thr' ? nhanHinh('bong', 'NÉM BỔNG') : mode === 'cross' ? nhanHinh('bong', 'TẠT') : mode === 'chip' ? nhanHinh('bong', 'SÚT BỔNG') : nhanHinh('bong', 'BỔNG');
   $('nutLua').innerHTML = gkD ? nhanHinh('dat', 'ĐẶT BÓNG') : nhanHinh('lua', 'LỪA');
+}
+// (v47) kiểu PlayStation: mỗi nút giữ đúng chỗ, đúng màu; có bóng hay không có bóng chỉ đổi hình và chữ
+const KH_PS = { nutSut: '<circle cx="12" cy="12" r="8"/>', nutChuyen: '<path d="M5 5l14 14M19 5L5 19"/>', nutXoac: '<path d="M4.500 4.500h15v15h-15z"/>', nutKhe: '<path d="M12 4l9 15.500H3z"/>' };
+function nhanPS(mode, gk, gkP, gkD, koSut) {
+  const def = mode === 'def', bm = mode === 'ball' || mode === 'cross' || mode === 'chip', thr = mode === 'thr', im = mode === 'psoGk';
+  const dat = (id, h, chu, hien) => { const e = $(id); e.innerHTML = nhanHinh(h, chu) + (KH_PS[id] ? `<svg class="kh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${KH_PS[id]}</svg>` : ''); e.classList.toggle('an', !hien || im); e.classList.remove('thu', 'bong', 'khe'); };
+  dat('nutSut', gk ? 'bong' : def ? 'cuop' : mode === 'head' ? 'dau' : 'sut', gk ? 'PHÁT BÓNG' : def ? 'CƯỚP' : mode === 'head' ? 'ĐÁNH ĐẦU' : 'SÚT', !thr && !koSut && !(gk && !gkP));
+  dat('nutChuyen', def ? 'kem' : 'chuyen', def ? 'ÁP SÁT' : gk || thr ? 'NÉM' : 'CHUYỀN', mode !== 'pen');
+  dat('nutXoac', def ? 'xoac' : 'bong', def ? 'XOẠC' : gk ? 'NÉM XA' : thr ? 'NÉM BỔNG' : mode === 'cross' ? 'TẠT' : mode === 'chip' ? 'SÚT BỔNG' : 'BỔNG', mode !== 'pen' && mode !== 'head' && mode !== 'one');
+  dat('nutKhe', def ? 'tm' : 'khe', def ? 'GỌI THỦ MÔN' : thr ? 'NÉM KHE' : 'CHỌC KHE', def || bm || mode === 'set' || thr);
+  dat('nutLua', def ? 'doi' : gkD ? 'dat' : 'lua', def ? 'ĐỔI NGƯỜI' : gkD ? 'ĐẶT BÓNG' : 'LỪA', def || bm || mode === 'one' || gkD); $('nutLua').classList.toggle('doi', def);
 }
 function updateHUD() {
   if (currentScreen !== 'play' && currentScreen !== 'pause') return;
@@ -7320,8 +7500,8 @@ function updateHUD() {
   const an = !demo && state === 'goal'; if (an !== anNut) { anNut = an; document.body.classList.toggle('mungBan', an); }          // (v38) đang ăn mừng thì các nút đá mờ đi cho thoáng hình
   // (v40) đá biên, phạt góc, đá phạt còn xa khung thành: bảng hướng dẫn ghi CHUYỀN hoặc BỔNG nên ẩn hẳn nút SÚT cho khỏi bấm nhầm
   const koSut = mode === 'set' && (c.setType === 'corner' || c.setType === 'in' || (c.setType === 'fk' && Math.hypot(teams[0].dir * HL - c.x, c.z) > LON(32, 25, 18)));
-  if (mode !== lastMode || koSut !== lastKoSut || nutGon() !== lastGon) {
-    lastMode = mode; lastKoSut = koSut; lastGon = nutGon(); document.body.classList.toggle('nutGon', lastGon);
+  if (mode !== lastMode || koSut !== lastKoSut || settings.nut !== lastNut) {
+    lastMode = mode; lastKoSut = koSut; lastGon = nutGon(); lastNut = settings.nut; document.body.classList.toggle('nutGon', lastGon); document.body.classList.toggle('nutPS', nutPS());
     const gk = gkH, gkP = gk && mode.includes('P'), gkD = gk && mode.includes('D'), bm = mode === 'ball' || mode === 'cross' || mode === 'chip';
     const sut = gk ? 'PHÁT BÓNG<small>giữ = xa</small>' : ({ pen: 'SÚT<small>phạt đền</small>', head: 'SÚT<small>đánh đầu</small>', one: 'SÚT<small>1 chạm</small>', def: 'ĐỔI<br>NGƯỜI' }[mode] || 'SÚT<small>giữ = mạnh</small>');
     $('nutSut').innerHTML = `<div>${sut}</div>`;
@@ -7342,10 +7522,11 @@ function updateHUD() {
     $('nutTangToc').classList.toggle('an', mode === 'psoGk' || mode === 'pen' || mode === 'set' || mode === 'thr' || gk);   // đang đá bóng chết / thủ môn cầm bóng: không cần nút chạy nhanh
     if (mode === 'thr') showHint('throwIn', true);
     $('goiYPhim').textContent = gk ? gkKeyHelp(gkP, gkD) : KEY_HELP[mode];
-    if (lastGon) nhanGon(mode, gk, gkD); lastKhe = false;
+    if (nutPS()) nhanPS(mode, gk, gkP, gkD, koSut); else { $('nutKhe').innerHTML = '<div>KHE<small>giữ = xa</small></div>'; $('nutKhe').classList.remove('cho'); $('nutLua').classList.remove('doi'); if (lastGon) nhanGon(mode, gk, gkD); } lastKhe = false; TC.nhan(mode, gkP, gkD);
   }
   // giữ CHUYỀN đủ lâu: nút đổi hình, đổi chữ thành CHỌC KHE để biết thả tay ra sẽ đá gì
-  if (lastGon) { const k = giuKhe(); if (k !== lastKhe) { lastKhe = k; $('nutChuyen').innerHTML = k ? nhanHinh('khe', 'CHỌC KHE') : nhanHinh('chuyen', 'CHUYỀN'); $('nutChuyen').classList.toggle('khe', k); } }
+  if (nutPS()) $('nutKhe').classList.toggle('cho', mode === 'def' && Math.hypot(ball.x + teams[0].dir * HL, ball.z) > LON(36, 26, 20));          // bóng còn ở xa khung thành nhà: chưa gọi thủ môn được thì nút mờ đi
+  else if (lastGon) { const k = giuKhe(); if (k !== lastKhe) { lastKhe = k; $('nutChuyen').innerHTML = k ? nhanHinh('khe', 'CHỌC KHE') : nhanHinh('chuyen', 'CHUYỀN'); $('nutChuyen').classList.toggle('khe', k); } }
   const ak = armedKind();
   $('nutSut').classList.toggle('sanSang', ak === 'shot');
   // (v19c) bóng bổng đang bay tới con ở gần khung thành đội bạn: nút SÚT (đánh đầu) nhấp nháy mời bấm
@@ -7353,7 +7534,7 @@ function updateHUD() {
   $('nutChuyen').classList.toggle('sanSang', ak === 'pass');
   // Nút LỪA: mờ đi khi đang lừa / chưa hết thời gian chờ; sáng nhấp nháy khi có đối thủ trước mặt đúng tầm lừa
   const lc = controlled, lcd = !!(lc && (lc.trick || gt < (lc.trickCD || 0)));
-  $('nutLua').classList.toggle('cho', lcd);
+  $('nutLua').classList.toggle('cho', lcd && mode !== 'def');
   $('nutLua').classList.toggle('sanSang', !lcd && (mode === 'ball' || mode === 'cross' || mode === 'chip') && !!lc && trickWindow(lc));
   // Bảng hướng dẫn khi tới lượt con đá bóng chết, có đếm ngược
   const showSet = sh && !demo && currentScreen === 'play';
@@ -7370,7 +7551,7 @@ function updateHUD() {
     $('thanhLuc').firstElementChild.style.width = `${Math.min(1, chg) * 100}%`;
     // vùng xanh: thả tay trong khoảng này là vừa lực (bóng vào khung thành, không non, không vọt xà)
     let v = null; if (input.charging && !(c && c.setUntil > gt)) v = [0.35, 0.94]; else if (input.pCharging === 'lob' && c && chipZone(c)) { const g = ngamBong(c, huongCan(c)), d = Math.hypot(teams[0].dir * HL - ball.x, g.z - ball.z), w0 = Math.max(0, (d - tamBong(0)) / (tamBong(1) - tamBong(0))); v = [w0 - 0.10, w0 + ({ easy: 9, normal: 0.78, hard: 0.52 }[settings.level] || 0.78)]; }
-    else if (input.pCharging === 'pass' && nutGon() && giuDuocKhe(c)) v = [KHE_TU, 1];
+    else if (input.pCharging === 'pass' && nutGon() && !nutPS() && giuDuocKhe(c)) v = [KHE_TU, 1];
     const e = $('vungVua'); e.style.display = v ? 'block' : 'none'; if (v) { const a = clamp(v[0], 0, 1), b = clamp(v[1], 0, 1); e.style.left = a * 100 + '%'; e.style.width = Math.max(0, b - a) * 100 + '%'; }
   }
   $('xoayNgang').classList.toggle('an', !(isTouch && currentScreen === 'play' && innerHeight > innerWidth));
@@ -7466,7 +7647,8 @@ function buildMenu() {
   };
   group('chonMucDo', Object.entries(LEVELS).map(([k, v]) => [k, v.label]), 'level');
   group('chonPhut', [[2, '2 phút'], [3, '3 phút'], [5, '5 phút'], [8, '8 phút']], 'minutes');
-  group('chonNut', [['gon', '4 nút to'], ['du', '6 nút']], 'nut', () => { saveSettings(); lastMode = ''; document.body.classList.toggle('nutGon', nutGon()); });
+  if (settings.nutV !== 47) { settings.nutV = 47; settings.nut = 'ps'; }          // (v47) bản mới mở lần đầu thì dùng kiểu PlayStation; con đổi lại thì nhớ theo con
+  group('chonNut', [['ps', 'PlayStation'], ['gon', '4 nút to'], ['du', '6 nút']], 'nut', () => { saveSettings(); lastMode = ''; document.body.classList.toggle('nutGon', nutGon()); document.body.classList.toggle('nutPS', nutPS()); });
   group('chonMay', [['gan', 'Gần'], ['vua', 'Vừa'], ['xa', 'Xa']], 'may', () => saveSettings());
   group('chonDoHoa', [['auto', 'Tự động'], ['low', 'Thấp'], ['medium', 'Vừa'], ['high', 'Cao']], 'gfx', (v) => {
     perf.lowered = false;
@@ -7490,7 +7672,7 @@ function buildMenu() {
   // Lần đầu chơi: mở hướng dẫn trước, trang cuối có nút "VÀO SÂN!"
   $('nutBatDau').onclick = () => {
     // Máy tính bảng / điện thoại: bấm VÀO SÂN là tự vào toàn màn hình (bị từ chối thì thôi, không báo)
-    if (isTouch && fsApi && !fsActive()) toggleFullscreen(true);
+    if (isTouch && fsApi && !fsActive() && !TC.co()) toggleFullscreen(true);
     if (!settings.seenGuide) { Sound.init(); openGuide(startMatch); } else startMatch();
   };
   $('nutToanMan').onclick = () => toggleFullscreen();
@@ -7538,7 +7720,7 @@ function buildMenu() {
   $('nutThoat').onclick = goMenu;
   $('nutDaLai').onclick = () => (lastPso ? startShootout() : startMatch());
   $('nutLuanLuu').onclick = () => {
-    if (isTouch && fsApi && !fsActive()) toggleFullscreen(true);
+    if (isTouch && fsApi && !fsActive() && !TC.co()) toggleFullscreen(true);
     startShootout();
   };
   $('nutVeMenu').onclick = goMenu;
@@ -7792,6 +7974,25 @@ ${svgKid(205, 100, '#1e63d6', { ring: true, arrow: true, ball: 14 })}
 <text x="210" y="181" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">thanh lực sút</text>
 </svg>`;
 
+const SVG_DIEN_THOAI5 = () => `<svg viewBox="0 0 420 222" xmlns="http://www.w3.org/2000/svg" font-family="inherit">${ARROW_DEF}
+<rect x="4" y="4" width="412" height="214" rx="30" fill="#17324d"/>
+<rect x="24" y="18" width="372" height="186" rx="14" fill="#38a047"/>${svgStripes(24, 18, 372, 186, 12)}
+<rect x="118" y="24" width="144" height="20" rx="7" fill="rgba(10,25,60,.85)"/><text x="190" y="38" font-size="12" fill="#fff" text-anchor="middle" font-weight="700">Đội mình 0 - 0 Đội bạn</text>
+${svgKid(196, 100, '#1e63d6', { ring: true, arrow: true, ball: 14 })}
+<circle cx="86" cy="140" r="38" fill="rgba(255,255,255,.22)" stroke="#fff" stroke-width="3"/>
+<circle cx="104" cy="132" r="17" fill="#fff"/>
+<path d="M86 96 l-6 8 h12z M86 184 l-6 -8 h12z M42 140 l8 -6 v12z M130 140 l-8 -6 v12z" fill="#fff"/>
+<text x="86" y="200" font-size="12" fill="#fff" text-anchor="middle" font-weight="800">KÉO ĐỂ CHẠY</text>
+<circle cx="86" cy="140" r="52" fill="none" stroke="#ff9f1a" stroke-width="2.5" stroke-dasharray="6 5"/><text x="86" y="80" font-size="11" fill="#ffd28a" text-anchor="middle" font-weight="800">ra ngoài vòng = NHANH</text>
+<circle cx="366" cy="136" r="25" fill="#cc1e24" stroke="#fff" stroke-width="2.6"/><svg x="353.0" y="116.5" width="26.0" height="26.0" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.sut}</svg><text x="366" y="151.5" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">SÚT</text><circle cx="384.5" cy="117.5" r="7.5" fill="#14161f"/><svg x="379.5" y="112.5" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${KH_PS.nutSut}</svg>
+<circle cx="322" cy="178" r="24" fill="#1c5cbe" stroke="#fff" stroke-width="2.6"/><svg x="309.5" y="159.3" width="25.0" height="25.0" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.chuyen}</svg><text x="322" y="192.9" fill="#fff" font-size="7.6" font-weight="800" text-anchor="middle">CHUYỀN</text><circle cx="339.8" cy="160.2" r="7.5" fill="#14161f"/><svg x="334.8" y="155.2" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${KH_PS.nutChuyen}</svg>
+<circle cx="280" cy="136" r="22" fill="#b83a8a" stroke="#fff" stroke-width="2.6"/><svg x="268.6" y="118.8" width="22.9" height="22.9" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.bong}</svg><text x="280" y="149.6" fill="#fff" font-size="7.6" font-weight="800" text-anchor="middle">BỔNG</text><circle cx="296.3" cy="119.7" r="7.5" fill="#14161f"/><svg x="291.3" y="114.7" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${KH_PS.nutXoac}</svg>
+<circle cx="322" cy="92" r="22" fill="#148a5c" stroke="#fff" stroke-width="2.6"/><svg x="310.6" y="74.8" width="22.9" height="22.9" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.khe}</svg><text x="322" y="105.6" fill="#fff" font-size="8" font-weight="800" text-anchor="middle">KHE</text><circle cx="338.3" cy="75.7" r="7.5" fill="#14161f"/><svg x="333.3" y="70.7" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${KH_PS.nutKhe}</svg>
+<circle cx="373" cy="80" r="18" fill="#f4c426" stroke="#fff" stroke-width="2.6"/><svg x="363.6" y="66.0" width="18.7" height="18.7" viewBox="0 0 24 24" fill="none" stroke="#4e2000" color="#4e2000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${HINH_NUT.lua}</svg><text x="373" y="91.2" fill="#4e2000" font-size="7" font-weight="800" text-anchor="middle">LỪA</text>
+<rect x="150" y="188" width="92" height="9" rx="4.5" fill="rgba(0,0,0,.4)" stroke="#fff" stroke-width="1.5"/><rect x="151" y="189" width="62" height="7" rx="3.5" fill="url(#gLuc)"/>
+<text x="196" y="183" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">thanh lực</text>
+</svg>`;
+
 const SVG_XOAC = `<svg viewBox="0 0 420 170" xmlns="http://www.w3.org/2000/svg" font-family="inherit">${ARROW_DEF}
 <rect width="420" height="170" rx="14" fill="#38a047"/>${svgStripes(0, 0, 420, 170, 10)}
 ${svgKid(120, 100, '#1e63d6', { ring: true, arrow: true })}${svgKid(290, 100, '#e53935', { ball: -14 })}
@@ -7839,7 +8040,15 @@ function guidePages() {
   const fw10 = pIdx(teams[0], 4);
   const touchPage = {
     title: 'Chơi trên iPad, điện thoại',
-    html: nutGon() ? `${SVG_DIEN_THOAI4()}<table>
+    html: nutPS() ? `${SVG_DIEN_THOAI5()}<p>Nút đặt như tay cầm PlayStation. Mỗi nút có 2 việc: lúc <b>mình có bóng</b> và lúc <b>đội bạn có bóng</b>.</p><table>
+<tr><td>🕹 <b>Cần điều khiển</b></td><td>Đặt ngón tay vào nửa trái màn hình rồi kéo về hướng muốn chạy. Kéo <b>ra ngoài vòng tròn</b> (cần sáng màu cam): <b>chạy nhanh</b>.</td></tr>
+<tr><td>🔵 <b>CHUYỀN</b><br>nút dưới</td><td>Chuyền tới chân bạn đang có <b>vòng lan dưới chân</b> (vòng xanh: đường chuyền thông, vòng đỏ: có người chắn). Giữ lâu hơn: bóng đi căng hơn.<br>Không có bóng: <b>ÁP SÁT</b> – giữ nút, cầu thủ tự chạy tới chắn trước mặt người có bóng và bám theo.</td></tr>
+<tr><td>🔴 <b>SÚT</b><br>nút phải</td><td>Chạm nhanh: sút nhẹ. <b>Giữ lâu rồi thả ra</b>: sút mạnh (thanh lực ở dưới màn hình). Bóng bổng đang tới: nút đổi thành <b>ĐÁNH ĐẦU</b>.<br>Không có bóng: <b>CƯỚP</b> – tới gần thì bấm; giữ nút thì cầu thủ tự chạy tới và thò chân lấy bóng.</td></tr>
+<tr><td>🟣 <b>BỔNG</b><br>nút trái</td><td>Bóng bay bổng <b>đúng hướng kéo cần</b>, giữ càng lâu bay càng xa (vòng trắng báo chỗ rơi). Hướng về khung thành đội bạn: <b>SÚT BỔNG</b>; ở cánh: <b>TẠT</b>.<br>Không có bóng: <b>XOẠC</b> – lao người tới từ xa 2–3 bước, trượt thì ngã một chút, xoạc từ phía sau dễ bị thổi phạt.</td></tr>
+<tr><td>🟢 <b>CHỌC KHE</b><br>nút trên</td><td>Bóng đi vào khoảng trống sau lưng đối phương cho bạn chạy tới.<br>Không có bóng: <b>GỌI THỦ MÔN</b> – giữ nút thì thủ môn đội mình lao ra chặn (bóng ở phần sân nhà mới gọi được). Coi chừng khung thành bỏ trống nhé!</td></tr>
+<tr><td>🟡 <b>LỪA</b><br>nút vai</td><td>Lừa qua người, nút nhấp nháy là lúc bấm dễ qua người nhất.<br>Không có bóng: <b>ĐỔI NGƯỜI</b> – điều khiển bạn khác ở gần bóng hơn.</td></tr>
+<tr><td>⏸ 🔊</td><td>Tạm dừng trận; bật/tắt âm thanh.</td></tr>
+</table><p>Muốn dùng bộ nút cũ: màn hình chính, mục <b>Tuỳ chọn</b>, dòng <b>Nút bấm</b>.</p>` : nutGon() ? `${SVG_DIEN_THOAI4()}<table>
 <tr><td>🕹 <b>Cần điều khiển</b></td><td>Đặt ngón tay vào nửa trái màn hình rồi kéo về hướng muốn chạy. Kéo <b>ra ngoài vòng tròn</b> (cần sáng màu cam): <b>chạy nhanh</b>.</td></tr>
 <tr><td>🔴 <b>SÚT</b></td><td>Khi có bóng. Chạm nhanh: sút nhẹ. <b>Giữ lâu rồi thả ra</b>: sút mạnh (thanh lực ở dưới màn hình). Bóng bổng đang tới: nút đổi thành <b>ĐÁNH ĐẦU</b>, bấm trước khi bóng tới.</td></tr>
 <tr><td>🔵 <b>CHUYỀN</b></td><td><b>Nhấn nhanh</b>: chuyền tới chân bạn đang có <b>vòng lan dưới chân</b> (vòng xanh: đường chuyền thông, vòng đỏ: có người chắn). Kéo cần về phía bạn khác thì vòng chuyển sang bạn ấy. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống sau lưng đối phương cho bạn chạy tới.</td></tr>
@@ -7885,9 +8094,16 @@ function guidePages() {
     },
     isTouch ? touchPage : keyPage,
     {
+      title: 'Chơi bằng tay cầm',
+      html: `<ul><li>Nối tay cầm PlayStation (DualSense, DualShock 4) hoặc Xbox với máy qua <b>Bluetooth</b>: trong Cài đặt của máy mở Bluetooth, trên tay cầm PlayStation giữ cùng lúc nút <b>PS</b> và nút <b>Create/Share</b> tới khi đèn nháy nhanh.</li><li>Mở trò chơi, bấm một nút bất kỳ trên tay cầm là dùng được. Chạm vào màn hình thì các nút trên màn hình hiện lại.</li><li>Dùng tay cầm trên iPad thì <b>không bật toàn màn hình</b>, vì khi đó máy không nhận các nút vai.</li></ul><table>
+<tr><td><b>Nút</b></td><td><b>Mình có bóng</b></td><td><b>Đội bạn có bóng</b></td></tr>
+<tr><td>Cần trái</td><td>Chạy</td><td>Chạy</td></tr><tr><td>✕</td><td>Chuyền</td><td>Giữ: áp sát</td></tr><tr><td>○</td><td>Giữ rồi thả: sút</td><td>Cướp bóng</td></tr><tr><td>□</td><td>Bổng, tạt, sút bổng</td><td>Xoạc</td></tr><tr><td>△</td><td>Chọc khe</td><td>Giữ: gọi thủ môn</td></tr>
+<tr><td>R2</td><td>Chạy nhanh</td><td>Chạy nhanh</td></tr><tr><td>R1, cần phải</td><td>Lừa qua người</td><td></td></tr><tr><td>L1</td><td></td><td>Đổi người</td></tr><tr><td>L2</td><td>Giữ: che bóng</td><td>Giữ: áp sát</td></tr><tr><td>Options</td><td>Tạm dừng</td><td>Tạm dừng</td></tr></table>`,
+    },
+    {
       title: 'Khi đội bạn đang có bóng',
       html: `${SVG_XOAC}<ul>
-<li>Chạy lại gần bạn đang giữ bóng của đội kia.</li>
+${nutPS() && isTouch ? '<li>Giữ <b>ÁP SÁT</b>: cầu thủ tự chạy tới chắn trước mặt người có bóng, người ta rê sang đâu thì chặn sang đó.</li>' : '<li>Chạy lại gần bạn đang giữ bóng của đội kia.</li>'}
 <li>Đứng sát rồi bấm <b>CƯỚP</b> (máy tính: ${K('SPACE')}) để cướp bóng. Trượt thì bấm lại.</li>
 <li>Còn cách 2–3 bước thì bấm <b>XOẠC</b> (máy tính: ${K('L')}) để lao người tới. Xoạc dễ trúng hơn nhưng trượt sẽ bị ngã.</li>
 <li>Vào bóng từ phía <b>trước mặt</b> đối thủ. Xoạc hay cướp bóng từ phía sau lưng dễ bị thổi <b>phạm lỗi</b>; phạm lỗi trong vòng cấm đội mình thì đội bạn được <b>phạt đền</b>.</li>
@@ -7955,7 +8171,12 @@ ${F7 ? `<li><b>Đội hình</b>: ${FORM_KEYS.map((k) => `<b>${k}</b> – ${FORM_
 let guidePage = 0, guideAfter = null;   // guideAfter: việc làm tiếp khi bấm nút cuối (vd. vào sân)
 // (v44) LẦN CHƠI ĐẦU chỉ một trang, năm dòng ngắn; phần còn lại lời nhắc trong trận dạy dần, muốn đọc đủ thì có nút HƯỚNG DẪN ở màn hình chính.
 // Trước đây phải lật 9 trang, 2.357 chữ mới được đá trận đầu tiên, bấm ✕ thì lại quay về màn hình chính
-const quickPage = () => ({ title: 'Năm điều cần nhớ', html: isTouch ? `${nutGon() ? SVG_DIEN_THOAI4() : SVG_DIEN_THOAI}<ul class="gon">
+const quickPage = () => ({ title: 'Năm điều cần nhớ', html: isTouch && nutPS() ? `${SVG_DIEN_THOAI5()}<ul class="gon">
+<li><b>Kéo cần</b> để chạy, kéo ra ngoài vòng tròn để chạy nhanh</li>
+<li><b>SÚT</b> (nút phải): giữ nút rồi thả ra</li>
+<li><b>CHUYỀN</b> (nút dưới): bóng tới bạn có vòng xanh dưới chân</li>
+<li>Đội bạn có bóng: giữ <b>ÁP SÁT</b> để bám theo, tới gần thì bấm <b>CƯỚP</b></li>
+<li>Nút <b>LỪA</b> sáng lên: bấm để qua người</li></ul>` : isTouch ? `${nutGon() ? SVG_DIEN_THOAI4() : SVG_DIEN_THOAI}<ul class="gon">
 <li><b>Kéo cần</b> để chạy, kéo ra ngoài vòng tròn để chạy nhanh</li>
 <li><b>SÚT:</b> giữ nút rồi thả ra</li>
 <li><b>CHUYỀN:</b> bóng tới bạn có vòng xanh dưới chân</li>
@@ -8005,10 +8226,12 @@ function hintText(key) {
     case 'shoot': return T ? 'Gần khung thành rồi! <b>Giữ nút SÚT rồi thả ra</b> để sút' : `Gần khung thành rồi! Giữ ${K('SPACE')} rồi thả ra để sút`;
     case 'trick': return T ? 'Có đối thủ chặn trước mặt: bấm <b>LỪA</b> để qua người (xỏ háng, flip flap, quay 360). Nút LỪA <b>sáng lên</b> là đúng lúc!' : `Có đối thủ chặn trước mặt: bấm ${K('U')} để lừa qua người (xỏ háng, flip flap, quay 360)`;
     case 'pass': return T ? 'Bị kèm sát! Bấm <b>CHUYỀN</b>: bóng tới bạn đang có <b>vòng xanh</b> dưới chân. Kéo cần về phía bạn khác để đổi người nhận' : `Bị kèm sát! Bấm ${K('K')} để chuyền cho bạn`;
-    case 'tackle': return T ? 'Đội bạn có bóng: <b>giữ nút CƯỚP</b> để cầu thủ tự chạy áp sát rồi lấy bóng; còn cách vài bước có thể bấm <b>XOẠC</b>' : `Đội bạn có bóng: giữ ${K('SPACE')} để tự áp sát và cướp bóng, cách vài bước bấm ${K('L')} để xoạc`;
+    case 'kem': return 'Giữ <b>ÁP SÁT</b>: cầu thủ tự chắn trước mặt người có bóng. Thấy bóng hở thì bấm <b>CƯỚP</b> nhé!';
+    case 'goiTM': return Math.hypot(ball.x + teams[0].dir * HL, ball.z) < LON(36, 26, 20) ? 'Giữ nút: <b>thủ môn lao ra</b> chặn. Thả nút thì thủ môn chạy về khung thành' : 'Bóng còn xa khung thành nhà, chưa cần gọi thủ môn';
+    case 'tackle': return T && nutPS() ? 'Đội bạn có bóng: giữ <b>ÁP SÁT</b> để bám theo, tới gần thì bấm <b>CƯỚP</b>; còn cách vài bước có thể bấm <b>XOẠC</b>' : T ? 'Đội bạn có bóng: <b>giữ nút CƯỚP</b> để cầu thủ tự chạy áp sát rồi lấy bóng; còn cách vài bước có thể bấm <b>XOẠC</b>' : `Đội bạn có bóng: giữ ${K('SPACE')} để tự áp sát và cướp bóng, cách vài bước bấm ${K('L')} để xoạc`;
     case 'switch': return T ? 'Con đang ở xa bóng: bấm <b>ĐỔI NGƯỜI</b> để chọn bạn gần bóng hơn' : `Con đang ở xa bóng: bấm ${K('K')} để đổi sang bạn gần bóng hơn`;
     case 'lost': return 'Mất bóng rồi! Lần sau thấy vòng dưới chân <b>chớp sáng</b> (có bạn chặn trước mặt) thì chuyền, đổi hướng hoặc bấm <b>LỪA</b> nhé';
-    case 'passHold': return T && nutGon() ? '<b>Nhấn nhanh</b> CHUYỀN: bóng tới chân bạn. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống phía trước cho bạn chạy tới' : T ? 'Giữ <b>CHUYỀN</b> càng lâu bóng đi càng căng (xem thanh lực), thả tay là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn' : `Giữ ${K('K')} càng lâu bóng đi càng căng (xem thanh lực), thả phím là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn`;
+    case 'passHold': return T && nutGon() && !nutPS() ? '<b>Nhấn nhanh</b> CHUYỀN: bóng tới chân bạn. <b>Giữ</b> tới khi nút đổi thành <b>CHỌC KHE</b> rồi thả: bóng đi vào khoảng trống phía trước cho bạn chạy tới' : T ? 'Giữ <b>CHUYỀN</b> càng lâu bóng đi càng căng (xem thanh lực), thả tay là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn' : `Giữ ${K('K')} càng lâu bóng đi càng căng (xem thanh lực), thả phím là chuyền. Nhấn nhanh: bóng vừa đủ tới bạn`;
     case 'aim': return kcW > 0.5   // (v19d) máy quay sau lưng người đá: chọn góc bằng trái / phải
       ? (T ? 'Đang giữ SÚT: kéo cần <b>sang trái / phải</b> để đưa vòng vàng tới góc khung thành muốn sút, rồi thả tay' : `Đang giữ ${K('SPACE')}: bấm ${K('←')} ${K('→')} để đưa vòng vàng tới góc muốn sút, rồi thả`)
       : (T ? 'Đang giữ SÚT: kéo cần <b>lên / xuống</b> để đưa vòng vàng tới góc khung thành muốn sút, rồi thả tay' : `Đang giữ ${K('SPACE')}: bấm ${K('↑')} ${K('↓')} để đưa vòng vàng tới góc muốn sút, rồi thả`);
@@ -8022,7 +8245,7 @@ function hintText(key) {
     case 'header': return T ? 'Bóng bổng đang bay tới: bấm <b>SÚT</b> để đánh đầu, bấm <b>CHUYỀN</b> để đánh đầu chuyền cho bạn' : `Bóng bổng đang bay tới: bấm ${K('SPACE')} để đánh đầu, ${K('K')} để đánh đầu chuyền`;
     case 'armed': return T ? 'Đã bấm! Bóng tới là cầu thủ <b>đá luôn</b>. Kéo cần lên / xuống để chọn góc sút' : `Đã bấm! Bóng tới là cầu thủ đá luôn. Bấm ${K('↑')} ${K('↓')} để chọn góc sút`;
     case 'foulBy': return 'Con vừa <b>phạm lỗi</b>! Xoạc hay cướp bóng <b>từ phía sau lưng</b> rất dễ bị thổi phạt. Hãy chạy chặn trước mặt rồi mới vào bóng';
-    case 'vietVi': return 'VIỆT VỊ: lúc chuyền, bạn nhận bóng đã đứng <b>dưới hàng hậu vệ</b> đội bạn. Chờ bạn mình còn ngang hoặc đứng trên hậu vệ rồi hãy chuyền, hoặc giữ CHUYỀN để <b>chọc khe</b> cho bạn chạy tới';
+    case 'vietVi': return `VIỆT VỊ: lúc chuyền, bạn nhận bóng đã đứng <b>dưới hàng hậu vệ</b> đội bạn. Chờ bạn mình còn ngang hoặc đứng trên hậu vệ rồi hãy chuyền, hoặc ${nutPS() ? 'bấm' : 'giữ CHUYỀN để'} <b>chọc khe</b> cho bạn chạy tới`;
     case 'fouled': return 'Đội bạn phạm lỗi: đội mình được <b>đá phạt</b>!';
     case 'gkHold': return 'Thủ môn đội bạn đang ôm bóng, không cướp được. Lùi về chờ nhé!';
     case 'tooFar': return T ? 'Còn xa bóng: <b>giữ nguyên nút CƯỚP</b> để cầu thủ tự chạy áp sát, hoặc bấm <b>XOẠC</b> để lao tới' : `Còn xa bóng: giữ nguyên ${K('SPACE')} để tự áp sát, hoặc bấm ${K('L')} để xoạc`;
@@ -8040,7 +8263,7 @@ function showHint(key, force) {
   return true;
 }
 function resetHints() { hints.shown.clear(); hints.until = 0; hints.lastAt = -99; hints.farT = 0; $('goiY').classList.remove('hien'); }
-const GOI_Y_CO = new Set(['shoot', 'chip', 'cross', 'pass', 'trick', 'goal', 'aim', 'passHold', 'power', 'gkCtl', 'gkFeet', 'header', 'armed']), GOI_Y_MAT = new Set(['tackle', 'switch', 'tooFar', 'lost']), GOI_Y_CHET = new Set(['foulBy', 'fouled', 'vietVi', 'setWait', 'gkHold', 'throwIn', 'aim', 'gkCtl', 'move']);
+const GOI_Y_CO = new Set(['shoot', 'chip', 'cross', 'pass', 'trick', 'goal', 'aim', 'passHold', 'power', 'gkCtl', 'gkFeet', 'header', 'armed']), GOI_Y_MAT = new Set(['tackle', 'switch', 'tooFar', 'lost', 'kem', 'goiTM']), GOI_Y_CHET = new Set(['foulBy', 'fouled', 'vietVi', 'setWait', 'gkHold', 'throwIn', 'aim', 'gkCtl', 'move']);
 function updateHints(dt) {
   if (hints.until && gt > hints.until) { $('goiY').classList.remove('hien'); hints.until = 0; }
   // (v44) lời nhắc chỉ đứng trên màn hình khi còn đúng việc: bóng chết, vào lưới, đội kia lấy được bóng thì cất ngay. Trước đây 30/105 lời nhắc còn nằm đó khi bóng đã ra ngoài
@@ -8191,7 +8414,7 @@ let daLuot = false; const luotEl = document.createElement('div'); luotEl.id = 'l
 function luot() { luotEl.classList.remove('chay'); void luotEl.offsetWidth; luotEl.classList.add('chay'); }
 function frame(d) {
   autoGfx(d);
-  if (d > 0.1) d = 0.1;
+  if (d > 0.1) d = 0.1; TC.doc(d);
   d = MAU.buoc(d);          // đang xem đá mẫu: chạy kịch bản, quay chậm lúc đang ngắm góc sút
   if (!paused) {
     const q = d * (state === 'goal' && (MUNG.on ? MUNG.t < 0.75 : stateT > 2.4) ? 0.3 : 1);          // vừa ghi bàn: cả hình lẫn người cùng chạy chậm
@@ -8206,7 +8429,7 @@ function frame(d) {
     else { NS.doi(acc / STEP); updateVisuals(q, time); updateCamera(d); updateNameLabel(); NS.tra(); }
   }
   if (paused || state === 'replay') updateNameLabel();
-  updateHUD(); if (!paused) BL.nhip(d);
+  updateHUD(); if (!paused) BL.nhip(d); Sound.nhip(d);
 }
 
 // Móc gỡ lỗi (dùng khi kiểm thử tự động)
@@ -8232,7 +8455,7 @@ window.__game = {
   get MXD() { return MXD; },
   get joyActive() { return !!input.joy; },
   get intro() { return { t: introT, focus: luFocus, order: luOrder.map((p) => `${p.team}:${p.num}`), len: INTRO_LEN, tFly: T_FLY, pan: LU_PAN, xs: luXs.slice() }; },
-  updateCamera, trickDown, trickPick, trickThreat, trickWindow, rebuildPlayerKid, makeKid, get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }, get state() { return state; }, teams, ball, allPlayers, get controlled() { return controlled; }, get clock() { return clock; }, get half() { return half; }, step, startMatch, goMenu, kickoff, settings, lobDown: (hold) => { lobDown(); if (!hold) lobUp(); }, throughDown: (hold) => { throughDown(); if (!hold) throughUp(); }, lobUp, throughUp, get setp() { return setp; }, get pending() { return pending; }, get penDive() { return penDive; }, get mode() { return lastMode; }, matchStats, commitFoul, setAim, incomingBall, armedKind, humanSetKick, inPenArea, penPending, spHold, testSetPiece: (type, x, z, team) => { pending = { type, x, z, team }; beginSetPiece(); }, updateHUD, updateVisuals, get arrowVisible() { return spArrow.visible; }, setClock: (v) => { clock = v; }, get aimRingVisible() { return aimRing.visible; }, camera, renderer, scene, sun, shadowProxyVerts, setGfx, autoGfx, get gfx() { return gfxName; }, get rep() { return rep; }, endReplay, REC, get gt() { return gt; }, setPaused: (v) => { paused = v; }, sky: (o) => { Object.assign(SUN, o.sun || {}); Object.assign(SKY, o); buildSky(); placeSun(); }, shootDown, shootUp, passDown: (hold) => { passDown(); if (!hold) passUp(); }, passUp, slideDown, input, setControlled, giveBall,
+  duoiDown, duoiUp, trenDown, trenUp, vaiDown, updateCamera, trickDown, trickPick, trickThreat, trickWindow, rebuildPlayerKid, makeKid, get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }, get state() { return state; }, teams, ball, allPlayers, get controlled() { return controlled; }, get clock() { return clock; }, get half() { return half; }, step, startMatch, goMenu, kickoff, settings, lobDown: (hold) => { lobDown(); if (!hold) lobUp(); }, throughDown: (hold) => { throughDown(); if (!hold) throughUp(); }, lobUp, throughUp, get setp() { return setp; }, get pending() { return pending; }, get penDive() { return penDive; }, get mode() { return lastMode; }, matchStats, commitFoul, setAim, incomingBall, armedKind, humanSetKick, inPenArea, penPending, spHold, testSetPiece: (type, x, z, team) => { pending = { type, x, z, team }; beginSetPiece(); }, updateHUD, updateVisuals, get arrowVisible() { return spArrow.visible; }, setClock: (v) => { clock = v; }, get aimRingVisible() { return aimRing.visible; }, camera, renderer, scene, sun, shadowProxyVerts, setGfx, autoGfx, get gfx() { return gfxName; }, get rep() { return rep; }, endReplay, REC, get gt() { return gt; }, setPaused: (v) => { paused = v; }, sky: (o) => { Object.assign(SUN, o.sun || {}); Object.assign(SKY, o); buildSky(); placeSun(); }, shootDown, shootUp, passDown: (hold) => { passDown(); if (!hold) passUp(); }, passUp, slideDown, input, setControlled, giveBall,
   F7, MODE, TEAM_N, FORMS, STYLES, PEN_SPOT, WALL_D, setFormation, setHomeTactic, pickAwayTactic, refreshTacticUI, formationPos, kickoffSpot, lineupRow,
   startThrowIn, isThrowIn, throwInTick, startIntro, warpX, warpZ, get ballVisOff() { return ballVisOff; }, switchMode, tacticText,
   humanThrough, throughPlan, humanPass, pickByDir, updateNets, nets: sceneryAnim.nets, netSoft,
@@ -8449,7 +8672,7 @@ const MAU = (() => {
   const CANH = [
     { dai: 4.3, truoc: () => dat({ nha: [[-17 - D, 0], [-15, -4], [4, -6], [-5, -7], [-12, 3]], ban: [[17 + D, 0], [12, 5], [13, -5], [11, 0], [14, 2]], bong: DU }), viec: [[0, () => chu('1. DẪN BÓNG', 'Kéo cần tròn bên trái: kéo về hướng nào, cầu thủ dẫn bóng về hướng đó')]], deu: (s) => { if (s > 0.6) { const a = Math.sin((s - 0.6) * 1.8) * 0.95; can(Math.cos(a), -Math.sin(a)); } } },
     { dai: 2.9, truoc: () => dat({ nha: [[-17 - D, 0], [-15, 3], [6, -6], [-2, 7], [-13, -2]], ban: [[17 + D, 0], [11, 6], [13, -5], [-5, -6.2], [14, 2]], bong: DU }), viec: [[0, () => chu('2. CHẠY NHANH', nutGon() ? 'Kéo cần ra ngoài vòng tròn: cần sáng màu cam là đang chạy nhanh' : 'Vừa kéo cần vừa giữ nút NHANH để tăng tốc, vượt qua đối phương')], [0.5, () => { if (!nutGon()) nhan('nutTangToc'); }], [2.8, tha]], deu: (s) => { const k = nutGon() && s > 0.5 ? 1.55 : 1; if (s > 0.12) can(0.97 * k, (s < 1 ? 0.26 : -0.10) * k); } },
-    { dai: 3.7, truoc: () => dat({ nha: [[-17 - D, 0], [-14, 0], [5, -3], [-4, -6], [-6, 4]], ban: [[17 + D, 0], [-2, 8.5], [13, 6], [2, 7], [14.5, -6]], bong: DU }), viec: [[0, () => chu('3. CHUYỀN BÓNG', nutGon() ? 'Kéo cần về phía bạn mình rồi nhấn CHUYỀN. Giữ lâu thì thành CHỌC KHE vào khoảng trống' : 'Kéo cần về phía bạn mình rồi bấm CHUYỀN. Giữ lâu hơn thì bóng đi mạnh hơn')], [1.4, () => nhan('nutChuyen')], [1.6, tha], [2.1, () => can(null)]], deu: (s) => { const A = teams[0].players; if (s > 0.2 && s < 2.1) can(...huong(A[DU], A[VI])); else if (s > 3) can(0.8, 0.1); } },
+    { dai: 3.7, truoc: () => dat({ nha: [[-17 - D, 0], [-14, 0], [5, -3], [-4, -6], [-6, 4]], ban: [[17 + D, 0], [-2, 8.5], [13, 6], [2, 7], [14.5, -6]], bong: DU }), viec: [[0, () => chu('3. CHUYỀN BÓNG', nutPS() ? 'Kéo cần về phía bạn mình rồi bấm CHUYỀN (nút dưới). Muốn đưa bóng vào khoảng trống thì bấm CHỌC KHE (nút trên)' : nutGon() ? 'Kéo cần về phía bạn mình rồi nhấn CHUYỀN. Giữ lâu thì thành CHỌC KHE vào khoảng trống' : 'Kéo cần về phía bạn mình rồi bấm CHUYỀN. Giữ lâu hơn thì bóng đi mạnh hơn')], [1.4, () => nhan('nutChuyen')], [1.6, tha], [2.1, () => can(null)]], deu: (s) => { const A = teams[0].players; if (s > 0.2 && s < 2.1) can(...huong(A[DU], A[VI])); else if (s > 3) can(0.8, 0.1); } },
     { dai: 6.2, truoc: () => dat({ nha: [[-17 - D, 0], [-12, 0], [5 + D, -6], [-3 + D, -4], [D, 2.6]], ban: [[17.2 + D, 0.9], [2 + D, 8], [9 + D, -8], [-4 + D, 6], [12 + D, -8]], bong: DU }), viec: [[0, () => chu('4. SÚT BÓNG', 'Dẫn bóng tới gần khung thành')], [1.6, () => chu('4. SÚT BÓNG', 'Giữ nút SÚT để lấy lực: thanh lực càng dài, bóng đi càng mạnh')], [1.75, () => nhan('nutSut')], [3.5, () => chu('4. SÚT BÓNG', 'Kéo cần lên hoặc xuống để chọn góc, rồi thả nút SÚT')], [5.0, () => { tha(); can(null); }], [5.9, () => chu(null)]],
       deu: (s) => { if (s > 0.15 && s < 3.5) can(0.97, -0.04); else if (s >= 3.5 && s < 5) can(0.62, -0.52); }, nhanh: (s) => (s >= 1.75 && s < 5 ? 0.16 : s >= 5 && s < 6 ? 0.7 : 1) },
     { dai: 17, truoc: () => { }, viec: [[0, () => chu(null)], [4.8, () => { if (state === 'goal') MUNG.boQua(); }]], deu: () => { }, xong: (s) => (s > 1.2 && state !== 'goal' && state !== 'replay' && state !== 'play') || (s > 3 && state === 'play') },          // xem ăn mừng và phát lại

@@ -263,6 +263,24 @@ kbd.dai{min-width:90px}
 
 @media (max-height:520px),(max-width:640px){.nutGon #vungNut{width:calc(268px + env(safe-area-inset-right));height:calc(244px + env(safe-area-inset-bottom))}.nutGon #nutSut{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:98px;height:98px;font-size:17px}.nutGon #nutChuyen{right:calc(128px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:13.5px}.nutGon #nutXoac{right:calc(118px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));width:74px;height:74px;font-size:13px}.nutGon #nutLua{right:calc(26px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom));width:74px;height:74px;font-size:13px}}
 
+/* ----- (v47) bộ nút kiểu PlayStation: 4 nút hình thoi ✕ ○ □ △ đúng chỗ, đúng màu như tay cầm, thêm 1 nút vai ở trên. Tâm nút cách nhau khoảng 123 px (2,4 cm trên iPad) để ngón cái của trẻ không chạm nhầm ----- */
+.nutPS #vungNut{width:calc(322px + env(safe-area-inset-right));height:calc(346px + env(safe-area-inset-bottom))}
+.nutPS #nutKhe{display:flex}.nutPS #nutKhe.an,.nutPS #nutLua.an,.nutPS #nutSut.an,.nutPS #nutChuyen.an,.nutPS #nutXoac.an{display:none!important}
+.nutPS #nutSut{right:calc(20px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));width:104px;height:104px;--m:204,30,36;font-size:19px}
+.nutPS #nutChuyen{right:calc(106px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:100px;height:100px;--m:28,92,190;font-size:15.5px}
+.nutPS #nutXoac{right:calc(200px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));width:92px;height:92px;--m:184,58,138;font-size:15px}
+.nutPS #nutKhe{right:calc(112px + env(safe-area-inset-right));bottom:calc(205px + env(safe-area-inset-bottom));width:90px;height:90px;--m:20,138,92;font-size:14px}
+.nutPS #nutLua{right:calc(15px + env(safe-area-inset-right));bottom:calc(236px + env(safe-area-inset-bottom));width:82px;height:82px;--m:244,196,38;font-size:13.5px}
+.nutPS #nutLua.doi{--m:235,239,246;color:#16305c}
+.nutPS #nutKhe.cho{opacity:.42}
+.nutCham .kh{position:absolute;right:-3px;top:-3px;width:25px;height:25px;padding:4px;box-sizing:border-box;border-radius:50%;background:rgba(16,18,26,.82);color:#fff;filter:none}.nutCham .kh svg{width:100%;height:100%}
+@media (max-height:520px),(max-width:640px){.nutPS #vungNut{width:calc(266px + env(safe-area-inset-right));height:calc(284px + env(safe-area-inset-bottom))}.nutPS #nutSut{right:calc(14px + env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));width:86px;height:86px;font-size:15.5px}.nutPS #nutChuyen{right:calc(86px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:13px}.nutPS #nutXoac{right:calc(164px + env(safe-area-inset-right));bottom:calc(91px + env(safe-area-inset-bottom));width:77px;height:77px;font-size:12.5px}.nutPS #nutKhe{right:calc(91px + env(safe-area-inset-right));bottom:calc(167px + env(safe-area-inset-bottom));width:75px;height:75px;font-size:11.5px}.nutPS #nutLua{right:calc(10px + env(safe-area-inset-right));bottom:calc(193px + env(safe-area-inset-bottom));width:69px;height:69px;font-size:11.5px}}
+/* ----- (v47) tay cầm ----- */
+.tayCam #dieuKhien{opacity:0}.tayCam #dieuKhien *{pointer-events:auto}
+#goiYTay{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(14,16,24,.74);color:#fff;border-radius:12px;padding:7px 16px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none;letter-spacing:.01em}
+#goiYTay b{display:inline-block;min-width:1.45em;text-align:center;border-radius:1em;background:#2b2f3d;margin:0 3px 0 11px;padding:0 5px;font-weight:800}#goiYTay b:first-child{margin-left:0}#goiYTay .px{color:#8fb8ff}#goiYTay .po{color:#ff8c8c}#goiYTay .pv{color:#f3a2d8}#goiYTay .pt{color:#6fe3b4}#goiYTay .pl{color:#ffe08a;border-radius:6px}
+.tcChon{outline:4px solid #ffd93b!important;outline-offset:3px;position:relative;z-index:2}
+
 /* ---------- Màn hình tải ---------- */
 #tai{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(70% 70% at 50% 42%,#b3171c,#6a0b0f 62%,#3b0608);color:#ffe9b8;text-align:center;padding:20px;transition:opacity .5s}
 #tai.xong{opacity:0;pointer-events:none}
@@ -305,6 +323,7 @@ kbd.dai{min-width:90px}
 <div id="goiY"><span class="bong">💡</span><span id="goiYChu"></span></div>
 <div id="huongDa" class="an"></div>
 <div id="nhacNho" class="an"></div>
+<div id="goiYTay" class="an"></div>
 <div id="xoayNgang" class="an">↻ Xoay ngang màn hình để chơi dễ hơn</div>
 
 <!-- Điều khiển cảm ứng -->
@@ -362,7 +381,7 @@ kbd.dai{min-width:90px}
       <button type="button" class="nutPhu" id="nutNgheThu"><svg class="bt" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.500v15l12.500-7.500z"/></svg>Nghe thử giọng đọc</button>
       <label class="tuyChon"><input type="checkbox" id="chkVietVi"><span>Luật việt vị (chỉ sân vận động 11 người)</span></label>
       <label class="tuyChon"><input type="checkbox" id="chkPhamLoi"><span>Luật phạm lỗi: xoạc, cướp bóng từ phía sau dễ bị thổi phạt (đá phạt, phạt đền)</span></label>
-      <div class="chuThich">Trò chơi do phụ huynh tự làm cho con chơi, không phải sản phẩm của Trường Tiểu học Times School. Khung cảnh, nhân vật dựng mô phỏng; tên biển hiệu cửa hàng do người làm tự đặt. Logo Times Schools thuộc về nhà trường.</div>
+      <div class="chuThich">Trò chơi do phụ huynh tự làm cho con chơi, không phải sản phẩm của Trường Tiểu học Times School. Khung cảnh, nhân vật dựng mô phỏng; tên biển hiệu cửa hàng do người làm tự đặt. Tiếng khán giả, trống, còi cắt từ các bản thu thật do tác giả cho dùng tự do: <a href="am/NGUON.txt" target="_blank" rel="noopener">xem nguồn âm thanh</a>. Logo Times Schools thuộc về nhà trường.</div>
     </div>
     <div class="chan">
       <button class="nutLon" id="nutBatDau">VÀO SÂN!</button>
@@ -431,7 +450,7 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=51804b79ed"></script>
+<script src="nao.js?v=3462c1c076"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),
