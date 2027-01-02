@@ -388,7 +388,7 @@ kbd.dai{min-width:90px}
       <button type="button" class="nutPhu" id="nutNgheThu"><svg class="bt" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.500v15l12.500-7.500z"/></svg>Nghe thử</button>
       <label class="tuyChon"><input type="checkbox" id="chkVietVi"><span>Luật việt vị (sân 11)</span></label>
       <label class="tuyChon"><input type="checkbox" id="chkPhamLoi"><span>Luật phạm lỗi, thẻ phạt</span></label>
-      <div class="chuThich">Trò chơi do phụ huynh làm cho con, không phải sản phẩm của Trường Tiểu học Times School. Logo thuộc về nhà trường. <a href="am/NGUON.txt" target="_blank" rel="noopener">Nguồn âm thanh</a>. Logo Times Schools thuộc về nhà trường.</div>
+      <div class="chuThich">Trò chơi do phụ huynh làm cho con, không phải sản phẩm của Trường Tiểu học Times School. Logo thuộc về nhà trường. <a href="giay_phep.txt" target="_blank" rel="noopener">Nguồn và giấy phép</a>, <a href="am/NGUON.txt" target="_blank" rel="noopener">nguồn âm thanh</a>.</div>
     </div>
     <div class="chan">
       <button class="nutLon" id="nutBatDau">VÀO SÂN</button>
@@ -457,14 +457,14 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=12810dc2e6"></script>
+<script src="nao.js?v=a43f4c5451"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),
    (2) hiện 1 thanh tiến độ chung, (3) đổi sân / đổi ngày đêm chỉ tải thêm đúng gói hình còn thiếu. */
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[723440,0,"cbb9b7fc4c"],"nguoi.pck":[28341084,0,"9cb7f5be4e"],"san1.pck":[8119328,0,"e20086c808"],"san1_ngay.pck":[4113736,0,"f699b94a4b"],"san1_dem.pck":[2678236,0,"d5558653a7"],"san2.pck":[4221968,0,"1ab43b19ee"],"san2_ngay.pck":[2898856,0,"d56eef1fb1"],"san2_dem.pck":[1862876,0,"5c1fe11c2f"],"san3.pck":[3532968,0,"09001052c6"],"san3_ngay.pck":[1948200,0,"885173a7b0"],"san3_dem.pck":[893980,0,"e66e590c5f"],"san4.pck":[10005796,0,"19dffed015"],"san4_ngay.pck":[1523912,0,"a3e760994b"],"san4_dem.pck":[830684,0,"d5835de772"]},"san":[1,2,3,4]};
+  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[749852,0,"0e71bc8940"],"nguoi.pck":[28176660,0,"e09f74be12"],"san1.pck":[8119328,0,"e20086c808"],"san1_ngay.pck":[4113736,0,"f699b94a4b"],"san1_dem.pck":[2678236,0,"d5558653a7"],"san2.pck":[4221968,0,"1ab43b19ee"],"san2_ngay.pck":[2898856,0,"d56eef1fb1"],"san2_dem.pck":[1862876,0,"5c1fe11c2f"],"san3.pck":[3532968,0,"09001052c6"],"san3_ngay.pck":[1948200,0,"885173a7b0"],"san3_dem.pck":[893980,0,"e66e590c5f"],"san4.pck":[8763940,0,"f9598566d3"],"san4_ngay.pck":[1523912,0,"a3e760994b"],"san4_dem.pck":[830684,0,"d5835de772"]},"san":[1,2,3,4]};
   const bar = $('thanhTai').firstElementChild, chu = $('chuTai'), F0 = window.fetch.bind(window);
   const MEO = ['Giữ nút SÚT càng lâu thì bóng đi càng mạnh, nhưng giữ quá lâu bóng dễ bay vọt xà.', 'Bóng đang bay tới, bấm sẵn CHUYỀN để chuyền 1 chạm, bấm sẵn SÚT để vô lê hoặc đánh đầu.', 'Xoạc từ phía sau dễ bị thổi phạt. Hai thẻ vàng thành một thẻ đỏ, phải ra ngoài 1 phút.',
     'Bấm LỪA đúng lúc đối phương lao vào thì qua người dễ hơn.', 'Kéo cần về phía góc khung thành trước khi thả nút SÚT để chọn góc.', 'Đá biên, phạt góc: kéo cần xoay mũi tên, rồi bấm CHUYỀN hoặc BỔNG.', 'Đá luân lưu: khi làm thủ môn, kéo cần chọn hướng bay người trước lúc bóng được sút.', 'Giữ nút KHE lâu hơn để chọc khe xa hơn.'];
