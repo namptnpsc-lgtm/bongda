@@ -136,6 +136,12 @@ body.phongAo #nutXoayAo{display:block}
 .ngayDem button{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:10px;padding:9px 6px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 0 0 1.5px #bfa46f;color:#4a2a10;background:linear-gradient(100deg,#ffe9a8,#ffc65a)}
 .ngayDem button+button{color:#dfe8ff;background:linear-gradient(100deg,#1a2b52,#38305f)}
 .ngayDem button.chon{box-shadow:0 0 0 3px var(--do),0 0 0 5px var(--vang)}
+.kieuDa{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:2px 0 9px}
+.kieuDa button{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:10px;padding:10px 6px;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 0 0 1.5px #bfa46f;color:#fff6dc;background:linear-gradient(100deg,#c2161c,#f0701e)}
+.kieuDa button+button{background:linear-gradient(100deg,#0f5a3c,#2a8a4f)}
+.kieuDa button:not(.chon){color:var(--nau);background:#fffdf7}
+.kieuDa button.chon{box-shadow:0 0 0 3px var(--do),0 0 0 5px var(--vang)}
+#to-san #chuongMoTa{margin:0 0 9px}
 #nutToanMan2{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 2px;padding:8px 16px;width:100%;border:1.5px solid #d3bd90;border-radius:9px;background:#fffdf7;color:var(--muc);font-weight:700;font-size:15px;cursor:pointer}
 .chuThich{margin:10px 0 4px;font-size:11.5px;color:#8a6a4c;font-weight:500;line-height:1.45}
 /* ---------- Hướng dẫn ---------- */
@@ -369,14 +375,17 @@ kbd.dai{min-width:90px}
     <div class="dau"><h1>BÓNG ĐÁ</h1><div class="ph">Times School</div><div class="phu" id="phuDe">Sân 5 người</div></div>
     <div class="the3" id="theMenu"><button data-t="san" class="chon">Sân đấu</button><button data-t="ao">Trang phục</button><button data-t="doi">Đội bóng</button><button data-t="khac">Tuỳ chọn</button></div>
     <div class="to" id="to-san">
+      <div class="kieuDa" id="chonKieuDa">
+        <button type="button" data-v="chuong"><svg class="bt" viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 1.6c.6 3.2-.6 4.9-2.3 6.7-1.9 2-4.4 4.100-4.400 7.900a7.500 7.500 0 0 0 15 .1c0-3.100-1.500-5.200-2.800-6.700-.2 1.300-.8 2.300-1.800 2.900.5-4.300-.9-8.300-3.700-10.900zM12 21.300a3.400 3.400 0 0 1-3.400-3.500c0-2 1.500-3 2.600-4.400.5 1.300 1.300 1.700 1.900 2.700.4-.3.700-.7.800-1.200.9.900 1.500 1.900 1.500 3A3.400 3.400 0 0 1 12 21.300z"/></svg>Sút chưởng</button>
+        <button type="button" data-v="that"><svg class="bt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.500"/><path d="M12 7.300l4.400 3.200-1.700 5.200H9.300l-1.700-5.200z" fill="currentColor"/><path d="M12 2.600v4.700M16.400 10.500l4.700-1.600M14.700 15.700l3 4M9.300 15.700l-3 4M7.600 10.500L2.900 8.900"/></svg>Như thật</button>
+      </div>
+      <div class="ghiChuCT an" id="chuongMoTa"><span>Vòng năng lượng đầy thì giữ nút SÚT để tung chưởng.</span><button type="button" class="nutPhu" id="nutXemChuong">Xem các chưởng</button></div>
       <div class="canh" id="chonCanh"></div>
       <div class="ngayDem" id="chonGio">
         <button data-v="ngay"><svg class="bt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8"/></svg>Chiều nắng</button>
         <button data-v="dem"><svg class="bt" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.8 8.8 0 0 1 9.4 3.5a.7.7 0 0 0-.9-.9 9.9 9.9 0 1 0 12.9 12.9.7.7 0 0 0-.9-.9z"/></svg>Tối lên đèn</button>
       </div>
       <div class="hang"><label>Loại sân</label><div class="chonNhom" id="chonSan"></div></div>
-      <div class="hang"><label>Kiểu đá</label><div class="chonNhom" id="chonKieuDa"></div></div>
-      <div class="ghiChuCT an" id="chuongMoTa"><span>Tích đủ năng lượng thì mỗi bạn có một cú chưởng riêng.</span><button type="button" class="nutPhu" id="nutXemChuong">Xem các chưởng</button></div>
       <div class="hang"><label>Mức độ</label><div class="chonNhom" id="chonMucDo"></div></div>
       <div class="hang"><label>Thời gian</label><div class="chonNhom" id="chonPhut"></div></div>
     </div>
@@ -477,7 +486,7 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=7405717122"></script>
+<script src="nao.js?v=b6e292c483"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),

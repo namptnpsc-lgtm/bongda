@@ -8231,8 +8231,9 @@ function buildMenu() {
       el.appendChild(b);
     }
   };
+  if (settings.kdV !== 55) { settings.kdV = 55; settings.kieuDa = 'chuong'; }          // (v55) mở bản mới lần đầu thì bật sẵn Sút chưởng; đổi lại thì nhớ theo con
   if (settings.kieuDa !== 'chuong') settings.kieuDa = 'that'; const kd = (v) => { const e = $('chuongMoTa'); if (e) e.classList.toggle('an', v !== 'chuong'); };
-  group('chonKieuDa', [['that', 'Như thật'], ['chuong', 'Sút chưởng']], 'kieuDa', (v) => { saveSettings(); kd(v); }); kd(settings.kieuDa);
+  { const ds = [...$('chonKieuDa').querySelectorAll('button')], to = (v) => { ds.forEach((b) => b.classList.toggle('chon', b.dataset.v === v)); kd(v); }; ds.forEach((b) => { b.onclick = () => { settings.kieuDa = b.dataset.v; saveSettings(); to(b.dataset.v); }; }); to(settings.kieuDa); }          // (v55) hai nút to trên cùng: trước đây nằm dưới ảnh sân nên phải kéo xuống mới thấy
   group('chonMucDo', Object.entries(LEVELS).map(([k, v]) => [k, v.label]), 'level');
   group('chonPhut', [[2, '2 phút'], [3, '3 phút'], [5, '5 phút'], [8, '8 phút']], 'minutes');
   if (settings.nutV !== 47) { settings.nutV = 47; settings.nut = 'ps'; }          // (v47) bản mới mở lần đầu thì dùng kiểu PlayStation; con đổi lại thì nhớ theo con
