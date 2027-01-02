@@ -265,13 +265,14 @@ kbd.dai{min-width:90px}
 .nutCham.coNL::after{content:'';position:absolute;inset:-11px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--nlm,#ffd23f) calc(var(--nl,0)*360deg),rgba(20,10,6,.5) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))}
 .nutCham.dayNL::after{animation:dayNL .55s ease-in-out infinite alternate}
 @keyframes dayNL{from{filter:brightness(1)}to{filter:brightness(1.55) drop-shadow(0 0 7px var(--nlm,#ffd23f))}}
-#thanhLuc.chuong{overflow:visible}#thanhLuc.chuong div{border-radius:11px}#thanhLuc.chuong::before{content:attr(data-ch);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;font-family:'Hiệu',sans-serif;font-size:26px;line-height:1.1;color:#ffdc5e;text-shadow:0 2px 0 rgba(60,10,0,.85),0 0 8px rgba(0,0,0,.55)}
+#thanhLuc.chuong,#thanhLuc.kyThuat{overflow:visible}#thanhLuc.chuong div,#thanhLuc.kyThuat div{border-radius:11px}#thanhLuc.chuong::before,#thanhLuc.kyThuat::before{content:attr(data-ch);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;font-family:'Hiệu',sans-serif;font-size:26px;line-height:1.1;color:#ffdc5e;text-shadow:0 2px 0 rgba(60,10,0,.85),0 0 8px rgba(0,0,0,.55)}
 .xemChuong .nutCham,.xemChuong #goiY,.xemChuong #nhacNho,.xemChuong #goiYTay,.xemChuong #goiYPhim,.xemChuong #huongDa,.xemChuong #nhanTen,.xemChuong #theCauThu,.xemChuong #thanhLuc,.xemChuong:not(.laiChuong) #canDe{opacity:0!important;pointer-events:none!important;transition:opacity .15s}
 [data-chuong="1"],[data-chuong="5"],[data-chuong="6"]{--nlm:#ff7a1a}[data-chuong="2"],[data-chuong="9"],[data-chuong="10"]{--nlm:#ffc52e}[data-chuong="3"],[data-chuong="7"]{--nlm:#4f9dff}[data-chuong="4"],[data-chuong="8"]{--nlm:#56dcf0}
 #thanhLuc.chuong{height:22px;border-radius:11px}#thanhLuc.chuong div{background:linear-gradient(90deg,#8d7a66,#ffd23f 48%,#ff6a13 80%,#8c1414)}#thanhLuc.chuong #vungVua{border-color:#3df08a;background:rgba(61,240,138,.34)}
 #chuongTen{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transform:translateX(-9%) skewX(-9deg);color:#fff;z-index:6}
 #chuongTen b{display:block;font-family:'Hiệu',sans-serif;font-weight:400;font-size:clamp(34px,7.4vw,86px);line-height:1.2;padding:.24em .12em .04em;letter-spacing:.01em;background:linear-gradient(#fff6cf 18%,var(--c1,#ffb02e) 56%,var(--c2,#e2380c));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(20,6,2,.72)) drop-shadow(0 0 16px rgba(0,0,0,.45))}
 #chuongTen span{display:inline-block;margin-top:2px;font-weight:800;font-size:clamp(15px,2.1vw,24px);text-shadow:0 2px 5px rgba(0,0,0,.8)}
+#chuongTen.nho{top:13%}#chuongTen.nho b{font-size:clamp(26px,4vw,46px)}#chuongTen.nho span{font-size:clamp(13px,1.6vw,18px)}
 #chuongTen.hien{animation:chuongTen 1.9s cubic-bezier(.16,.9,.3,1) both}
 @keyframes chuongTen{0%{opacity:0;transform:translateX(-16%) skewX(-9deg)}12%{opacity:1;transform:translateX(0) skewX(-9deg)}78%{opacity:1;transform:translateX(1.2%) skewX(-9deg)}100%{opacity:0;transform:translateX(7%) skewX(-9deg)}}
 #chuongTen.m2,#chuongTen.m10{--c1:#ffd23f;--c2:#f07b00}#chuongTen.m9{--c1:#f6c65a;--c2:#a8650a}#chuongTen.m3{--c1:#5cb6ff;--c2:#1550c8}#chuongTen.m7,#chuongTen.m13{--c1:#9fb8ff;--c2:#3a3fe0}#chuongTen.m4{--c1:#8ff0e6;--c2:#168f96}#chuongTen.m8{--c1:#a8ecff;--c2:#1c86c8}#chuongTen.m6{--c1:#ff5a3c;--c2:#8c0f0f}#chuongTen.m11{--c1:#cfdbe6;--c2:#5b6f84}#chuongTen.m12{--c1:#d59cff;--c2:#6a1fc0}
@@ -476,14 +477,14 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=5af9417fa7"></script>
+<script src="nao.js?v=7405717122"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),
    (2) hiện 1 thanh tiến độ chung, (3) đổi sân / đổi ngày đêm chỉ tải thêm đúng gói hình còn thiếu. */
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[1341056,0,"9fcdc1d3a1"],"nguoi.pck":[29313716,0,"c269f38082"],"san1.pck":[8119328,0,"e20086c808"],"san1_ngay.pck":[4113736,0,"f699b94a4b"],"san1_dem.pck":[2678236,0,"d5558653a7"],"san2.pck":[4221968,0,"1ab43b19ee"],"san2_ngay.pck":[2898856,0,"d56eef1fb1"],"san2_dem.pck":[1862876,0,"5c1fe11c2f"],"san3.pck":[3532968,0,"09001052c6"],"san3_ngay.pck":[1948200,0,"885173a7b0"],"san3_dem.pck":[893980,0,"e66e590c5f"],"san4.pck":[9394724,0,"00c932a32f"],"san4_ngay.pck":[1523912,0,"a3e760994b"],"san4_dem.pck":[830684,0,"d5835de772"],"san5.pck":[7330316,0,"3d69441a89"],"san5_ngay.pck":[2297352,0,"642bb30f34"],"san5_dem.pck":[1011228,0,"6aae17cdde"]},"san":[1,2,3,4,5]};
+  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[1341360,0,"4cfaff00a7"],"nguoi.pck":[29313716,0,"c269f38082"],"san1.pck":[8119328,0,"e20086c808"],"san1_ngay.pck":[4113736,0,"f699b94a4b"],"san1_dem.pck":[2678236,0,"d5558653a7"],"san2.pck":[4221968,0,"1ab43b19ee"],"san2_ngay.pck":[2898856,0,"d56eef1fb1"],"san2_dem.pck":[1862876,0,"5c1fe11c2f"],"san3.pck":[3532968,0,"09001052c6"],"san3_ngay.pck":[1948200,0,"885173a7b0"],"san3_dem.pck":[893980,0,"e66e590c5f"],"san4.pck":[9394724,0,"00c932a32f"],"san4_ngay.pck":[1523912,0,"a3e760994b"],"san4_dem.pck":[830684,0,"d5835de772"],"san5.pck":[7330316,0,"3d69441a89"],"san5_ngay.pck":[2297352,0,"642bb30f34"],"san5_dem.pck":[1011228,0,"6aae17cdde"]},"san":[1,2,3,4,5]};
   const bar = $('thanhTai').firstElementChild, chu = $('chuTai'), F0 = window.fetch.bind(window);
   const MEO = ['Giữ nút SÚT càng lâu thì bóng đi càng mạnh, nhưng giữ quá lâu bóng dễ bay vọt xà.', 'Bóng đang bay tới, bấm sẵn CHUYỀN để chuyền 1 chạm, bấm sẵn SÚT để vô lê hoặc đánh đầu.', 'Xoạc từ phía sau dễ bị thổi phạt. Hai thẻ vàng thành một thẻ đỏ, phải ra ngoài 1 phút.',
     'Bấm LỪA đúng lúc đối phương lao vào thì qua người dễ hơn.', 'Kéo cần về phía góc khung thành trước khi thả nút SÚT để chọn góc.', 'Đá biên, phạt góc: kéo cần xoay mũi tên, rồi bấm CHUYỀN hoặc BỔNG.', 'Đá luân lưu: khi làm thủ môn, kéo cần chọn hướng bay người trước lúc bóng được sút.', 'Giữ nút KHE lâu hơn để chọc khe xa hơn.'];
