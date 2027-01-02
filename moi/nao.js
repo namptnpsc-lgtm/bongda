@@ -1738,7 +1738,7 @@ const BL = (() => {
    ===================================================================== */
 const Sound = (() => {
   let ctx = null, master = null, khan = null, noise = null, muted = false, hat = 7919, hoLuc = 25, tiecLuc = -9, heyLuc = -9, voLuc = -9, kh = 0, giuH = 0, giuT = -9, song = 0, songT = 0, tg = 0, hoSau = 0, sanCu = '';
-  const B = {}, xin = {}, hang = [], cu = {}, TO = 0.85, GOI = 1.6, BAN = 47;          // TO: âm lượng chung; GOI: đoạn gối nhau giữa 2 lượt của băng nền (giây); BAN: số bản, để máy không dùng lại tệp cũ
+  const B = {}, xin = {}, hang = [], cu = {}, TO = 0.85, GOI = 1.6, BAN = 471;          // TO: âm lượng chung; GOI: đoạn gối nhau giữa 2 lượt của băng nền (giây); BAN: số bản, để máy không dùng lại tệp cũ
   const CHUNG = ['coi', 'coi_dai', 'sut1', 'sut2', 'sut3', 'luoi', 'cot'], SO_BAN = { vao: [0, 2, 2, 2, 3], o: [0, 2, 2, 2, 3], ho: [0, 2, 2, 2, 2] };          // số bản thu khác nhau của mỗi loại tiếng, theo sân
   const RND = () => { hat = (hat * 1664525 + 1013904223) >>> 0; return hat / 4294967296; };      // ngẫu nhiên riêng, không đụng tới ngẫu nhiên của luật chơi
   const san = () => (CO.includes(settings.venue) ? settings.venue : 1), bo = (v, gio) => [v === 4 ? 'nen_4' : `nen_${v}_${gio}`, `mo_${v}`, `hung_${v}`, ...['vao', 'o', 'ho'].flatMap((k) => [...'abc'].slice(0, SO_BAN[k][v]).map((c) => `${k}_${v}${c}`)), `vo_${v}`, `hey_${v}`, `tiec_${v}`];
