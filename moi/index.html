@@ -144,7 +144,7 @@ body.phongAo #nutXoayAo{display:block}
 .hdDau,.the.hd h2,.hdCham,.hdNut{flex:none}
 .hdDau{display:flex;justify-content:space-between;align-items:center;color:var(--nau);font-weight:700;font-size:14px;padding:0 40px}
 .dong{position:absolute;right:14px;top:12px;z-index:2;border:none;background:var(--do);color:#fff6dc;width:36px;height:36px;border-radius:50%;font-size:17px;font-weight:800;cursor:pointer}
-#hdNoiDung svg{width:100%;height:auto;display:block;margin:4px 0 10px;border-radius:12px}
+#hdNoiDung svg{width:100%;height:auto;max-height:26vh;display:block;margin:4px auto 10px;border-radius:12px}
 #hdNoiDung ul{margin:0;padding-left:20px}
 #hdNoiDung ul.gon{font-size:clamp(16px,2.5vmin,20px);line-height:1.5;padding-left:22px}
 .the.hd.mot .hdNut{grid-template-columns:1fr 1.25fr}.the.hd.mot #hdTruoc,.the.hd.mot .hdCham{display:none}
@@ -161,7 +161,7 @@ kbd.dai{min-width:90px}
 .hdCham span.chon{background:var(--do);width:24px;border-radius:5px}
 .hdNut{display:grid;grid-template-columns:1fr 1.7fr 1.3fr;gap:12px}.hdNut .nutLon{font-size:clamp(13px,2.3vmin,18px);padding:11px 4px}
 /* ---------- Gợi ý trong trận ---------- */
-#goiY{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translate(-50%,-20px);max-width:min(560px,62vw);background:rgba(251,243,224,.97);color:var(--muc);border-radius:12px;padding:8px 15px;font-weight:700;font-size:clamp(14px,2vw,17px);line-height:1.35;box-shadow:0 0 0 2px var(--do),0 6px 20px rgba(0,0,0,.35);display:flex;gap:9px;align-items:center;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s}
+#goiY{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translate(-50%,-10px);max-width:min(520px,60vw);background:rgba(14,16,22,.66);color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;font-size:clamp(13px,1.7vw,15px);line-height:1.3;display:flex;gap:8px;align-items:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}#goiY b{color:#ffd76a}
 #raDa{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:clamp(132px,17.5vw,214px);height:auto;border-radius:8px;box-shadow:0 0 0 2px rgba(255,233,184,.75);opacity:.92;pointer-events:none}
 .datBong #raDa,.intro #raDa,.phatLai #raDa{display:none}
 #goiY.hien{opacity:1;transform:translate(-50%,0)}
@@ -179,7 +179,7 @@ kbd.dai{min-width:90px}
 #dsBan{list-style:none;padding:0;margin:6px 0 0;font-weight:600;color:#4a3226;max-height:150px;overflow:auto}
 #dsBan li{padding:3px 0}
 #kqVua{text-align:center;font-weight:700;color:#8a4a05;margin-top:8px;font-size:15px}
-#kqVua b{color:var(--do)}
+#kqVua b{color:var(--do)}.tkTran{width:100%;margin-top:8px;border-collapse:collapse;color:#3b2a20;font-size:14.5px}.tkTran td{width:24%;text-align:center;font-weight:800;padding:4px 0}.tkTran th{font-weight:600;color:#6b5442;padding:4px 0}.tkTran tr+tr td,.tkTran tr+tr th{border-top:1px solid #e6d8b6}#dsBan i{font-style:normal;color:#8a7668;font-weight:600}#dsBan li.d1{text-align:right}
 /* ---------- Đặt tên cầu thủ ---------- */
 #khungTen{margin:9px 0;border:1.5px solid #d3bd90;border-radius:10px;padding:3px 11px;background:rgba(255,253,247,.6)}
 #khungTen summary{cursor:pointer;font-weight:800;color:var(--do);padding:6px 0;list-style:none}
@@ -315,22 +315,22 @@ kbd.dai{min-width:90px}
   <span id="hiep"><span class="dai">Hiệp</span><span class="ngan">H</span><b id="soHiep">1</b></span>
   <span id="dongHo">5:00</span>
 </div>
-<button class="nutGoc an" id="nutLoa" title="Bật/tắt âm thanh">🔊</button>
+<button class="nutGoc an" id="nutLoa" title="Âm thanh" aria-label="Âm thanh"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg></button>
 <button class="nutGoc an" id="nutDung" title="Tạm dừng (P)"><svg class="bt" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
 <button class="nutGoc an" id="nutToanMan" title="Toàn màn hình (F)" aria-label="Toàn màn hình"></button>
 <div id="thongBao"></div>
 <div id="nhanTen" class="an"></div><div id="tenGoc" class="an"></div>
 <div id="theCauThu" class="an"><span class="so"></span><div class="nd"><b></b><small></small><i></i></div></div>
-<button id="nutBoQua" class="an">Bỏ qua ▸▸</button>
+<button id="nutBoQua" class="an">Bỏ qua</button>
 <div id="phatLai" class="an"><i></i>PHÁT LẠI<span id="tenGoc"></span></div>
-<button id="nutDoiGoc" class="an">GÓC KHÁC ▸</button>
+<button id="nutDoiGoc" class="an">Góc khác</button>
 <div id="thanhLuc" class="an"><div></div><i id="vungVua"></i></div>
-<div id="goiYPhim" class="an">⬅⬆➡⬇ chạy • giữ SPACE sút • K chuyền • SHIFT chạy nhanh • P dừng</div>
-<div id="goiY"><span class="bong">💡</span><span id="goiYChu"></span></div>
+<div id="goiYPhim" class="an"></div>
+<div id="goiY"><span id="goiYChu"></span></div>
 <div id="huongDa" class="an"></div>
 <div id="nhacNho" class="an"></div>
 <div id="goiYTay" class="an"></div>
-<div id="xoayNgang" class="an">↻ Xoay ngang màn hình để chơi dễ hơn</div>
+<div id="xoayNgang" class="an">Xoay ngang màn hình</div>
 
 <!-- Điều khiển cảm ứng -->
 <div id="dieuKhien" class="an">
@@ -348,7 +348,7 @@ kbd.dai{min-width:90px}
 <!-- Màn hình chính -->
 <div id="menu" class="lop">
   <div class="the">
-    <div class="dau"><h1>BÓNG ĐÁ</h1><div class="ph">Times School</div><div class="phu" id="phuDe">Sân bóng mini 5 người • Đá với máy</div></div>
+    <div class="dau"><h1>BÓNG ĐÁ</h1><div class="ph">Times School</div><div class="phu" id="phuDe">Sân 5 người</div></div>
     <div class="the3" id="theMenu"><button data-t="san" class="chon">Sân đấu</button><button data-t="ao">Trang phục</button><button data-t="doi">Đội bóng</button><button data-t="khac">Tuỳ chọn</button></div>
     <div class="to" id="to-san">
       <div class="canh" id="chonCanh"></div>
@@ -362,11 +362,11 @@ kbd.dai{min-width:90px}
     </div>
     <div class="to an" id="to-ao"></div>
     <div class="to an" id="to-doi">
-      <div class="hang"><label for="tenNha">Đội của con</label><input type="text" id="tenNha" maxlength="16"></div>
+      <div class="hang"><label for="tenNha">Đội nhà</label><input type="text" id="tenNha" maxlength="16"></div>
       <details id="khungTen">
-        <summary>Tên cầu thủ đội mình</summary>
+        <summary>Tên cầu thủ</summary>
         <div id="dsTen"></div>
-        <div class="ghiChuTen">Tên hiện khi con đổi sang điều khiển bạn ấy, khi ghi bàn và in sau lưng áo. Tối đa 12 chữ cái.</div>
+        <div class="ghiChuTen">Tên in sau lưng áo, tối đa 12 chữ cái.</div>
       </details>
       <div class="hang" id="hangDoiHinh"><label>Đội hình</label><div class="chonNhom" id="chonDoiHinh"></div></div>
       <div class="hang"><label>Lối chơi</label><div class="chonNhom" id="chonLoiChoi"></div></div>
@@ -380,18 +380,18 @@ kbd.dai{min-width:90px}
       <div class="hang"><label>Đồ hoạ</label><div class="chonNhom" id="chonDoHoa"></div></div>
       <div id="tocDo" class="an"></div>
       <button id="nutToanMan2" class="an"></button>
-      <label class="tuyChon"><input type="checkbox" id="chkIntro"><span>Xem đoạn đi từ phố vào sân và giới thiệu đội hình khi bắt đầu trận</span></label>
-      <label class="tuyChon"><input type="checkbox" id="chkTuChay"><span>Thả tay khỏi cần thì cầu thủ tự chạy tới bóng (dễ chơi hơn)</span></label>
-      <label class="tuyChon"><input type="checkbox" id="chkGoiY"><span>Hiện gợi ý trong trận (nên bật khi mới chơi)</span></label>
-      <label class="tuyChon"><input type="checkbox" id="chkPhatLai"><span>Phát lại bàn thắng (quay chậm, góc máy truyền hình)</span></label>
-      <label class="tuyChon"><input type="checkbox" id="chkBinhLuan"><span>Bình luận viên đọc tên cầu thủ, bàn thắng, tỉ số <em id="blGhi"></em></span></label>
-      <button type="button" class="nutPhu" id="nutNgheThu"><svg class="bt" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.500v15l12.500-7.500z"/></svg>Nghe thử giọng đọc</button>
-      <label class="tuyChon"><input type="checkbox" id="chkVietVi"><span>Luật việt vị (chỉ sân vận động 11 người)</span></label>
-      <label class="tuyChon"><input type="checkbox" id="chkPhamLoi"><span>Luật phạm lỗi: xoạc, cướp bóng từ phía sau dễ bị thổi phạt (đá phạt, phạt đền)</span></label>
-      <div class="chuThich">Trò chơi do phụ huynh tự làm cho con chơi, không phải sản phẩm của Trường Tiểu học Times School. Khung cảnh, nhân vật dựng mô phỏng; tên biển hiệu cửa hàng do người làm tự đặt. Tiếng khán giả, trống, còi cắt từ các bản thu thật do tác giả cho dùng tự do: <a href="am/NGUON.txt" target="_blank" rel="noopener">xem nguồn âm thanh</a>. Logo Times Schools thuộc về nhà trường.</div>
+      <label class="tuyChon"><input type="checkbox" id="chkIntro"><span>Giới thiệu đội hình đầu trận</span></label>
+      <label class="tuyChon"><input type="checkbox" id="chkTuChay"><span>Tự chạy tới bóng khi thả cần</span></label>
+      <label class="tuyChon"><input type="checkbox" id="chkGoiY"><span>Lời nhắc trong trận</span></label>
+      <label class="tuyChon"><input type="checkbox" id="chkPhatLai"><span>Phát lại bàn thắng</span></label>
+      <label class="tuyChon"><input type="checkbox" id="chkBinhLuan"><span>Bình luận viên <em id="blGhi"></em></span></label>
+      <button type="button" class="nutPhu" id="nutNgheThu"><svg class="bt" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.500v15l12.500-7.500z"/></svg>Nghe thử</button>
+      <label class="tuyChon"><input type="checkbox" id="chkVietVi"><span>Luật việt vị (sân 11)</span></label>
+      <label class="tuyChon"><input type="checkbox" id="chkPhamLoi"><span>Luật phạm lỗi, thẻ phạt</span></label>
+      <div class="chuThich">Trò chơi do phụ huynh làm cho con, không phải sản phẩm của Trường Tiểu học Times School. Logo thuộc về nhà trường. <a href="am/NGUON.txt" target="_blank" rel="noopener">Nguồn âm thanh</a>. Logo Times Schools thuộc về nhà trường.</div>
     </div>
     <div class="chan">
-      <button class="nutLon" id="nutBatDau">VÀO SÂN!</button>
+      <button class="nutLon" id="nutBatDau">VÀO SÂN</button>
       <div class="hangNut">
         <button class="nutLon vang" id="nutLuanLuu"><svg class="bt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 20V5h19v15M2.5 10h19M2.5 15h19M7.3 5v15M12 5v15M16.8 5v15" /></svg>LUÂN LƯU</button>
         <button class="nutLon xanh" id="nutHuongDan"><svg class="bt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2.5-2-6-2.400-9-2v14c3-.4 6.500 0 9 2 2.500-2 6-2.400 9-2V4c-3-.4-6.500 0-9 2zM12 6v14"/></svg>HƯỚNG DẪN</button>
@@ -410,7 +410,7 @@ kbd.dai{min-width:90px}
     <div class="hang"><label>Lối chơi</label><div class="chonNhom" id="tdLoiChoi"></div></div>
     <div class="ghiChuCT" id="tdGhiChu"></div>
     <div class="ghiChuCT doiBan" id="tdDoiBan"></div>
-    <label class="tuyChon" id="tdHangBL"><input type="checkbox" id="tdBinhLuan"><span>Bình luận viên đọc tên cầu thủ, bàn thắng, tỉ số</span></label>
+    <label class="tuyChon" id="tdHangBL"><input type="checkbox" id="tdBinhLuan"><span>Bình luận viên</span></label>
     <button class="nutLon" id="nutTiepTuc">ĐÁ TIẾP</button>
     <button class="nutLon vang" id="nutHuongDan2">HƯỚNG DẪN</button>
     <button class="nutLon xanh" id="nutThoat">VỀ MÀN HÌNH CHÍNH</button>
@@ -439,8 +439,8 @@ kbd.dai{min-width:90px}
     <div class="hdCham" id="hdCham"></div>
     <div class="hdNut">
       <button class="nutLon xanh" id="hdTruoc">TRƯỚC</button>
-      <button class="nutLon vang" id="nutXemMau">▶ XEM ĐÁ MẪU</button>
-      <button class="nutLon" id="hdSau">TIẾP ▶</button>
+      <button class="nutLon vang" id="nutXemMau">XEM ĐÁ MẪU</button>
+      <button class="nutLon" id="hdSau">TIẾP</button>
     </div>
   </div></div>
 </div>
@@ -457,14 +457,14 @@ kbd.dai{min-width:90px}
   <div id="loiTai" class="an"></div>
 </div>
 
-<script src="nao.js?v=7f2a1ac851"></script>
+<script src="nao.js?v=12810dc2e6"></script>
 <script src="index.js?v=1f8d5f7395"></script>
 <script>/* KHỞI ĐỘNG: tải bộ chạy Godot + hình cầu thủ + hình sân đang chọn (có thanh tiến độ), rồi mới mở màn hình chính.
    Vì sao tự tải thay vì để Godot tải: cần (1) dùng bản nén .gz của tệp wasm cho nhẹ (31 MB còn 7 MB),
    (2) hiện 1 thanh tiến độ chung, (3) đổi sân / đổi ngày đêm chỉ tải thêm đúng gói hình còn thiếu. */
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[129160,0,"1162f0d824"],"nguoi.pck":[28261028,0,"2ac06c07d0"],"san1.pck":[8119328,0,"a9240061cb"],"san1_ngay.pck":[4036776,0,"2a25d1e133"],"san1_dem.pck":[2607772,0,"25e8744f1d"],"san2.pck":[4221936,0,"95470a2dc0"],"san2_ngay.pck":[2946632,0,"256eb03e58"],"san2_dem.pck":[1820284,0,"068079b3d3"],"san3.pck":[3532904,0,"3699009bde"],"san3_ngay.pck":[1848520,0,"ca239cc440"],"san3_dem.pck":[824604,0,"ef314f4507"],"san4.pck":[10017988,0,"ddec33611c"],"san4_ngay.pck":[1547976,0,"5ea8692d2b"],"san4_dem.pck":[831164,0,"68f2562c42"]},"san":[1,2,3,4]};
+  const $ = (id) => document.getElementById(id), T = {"tep":{"index.wasm":[31722067,6954787,"ac82175b4b"],"index.pck":[723440,0,"cbb9b7fc4c"],"nguoi.pck":[28341084,0,"9cb7f5be4e"],"san1.pck":[8119328,0,"e20086c808"],"san1_ngay.pck":[4113736,0,"f699b94a4b"],"san1_dem.pck":[2678236,0,"d5558653a7"],"san2.pck":[4221968,0,"1ab43b19ee"],"san2_ngay.pck":[2898856,0,"d56eef1fb1"],"san2_dem.pck":[1862876,0,"5c1fe11c2f"],"san3.pck":[3532968,0,"09001052c6"],"san3_ngay.pck":[1948200,0,"885173a7b0"],"san3_dem.pck":[893980,0,"e66e590c5f"],"san4.pck":[10005796,0,"19dffed015"],"san4_ngay.pck":[1523912,0,"a3e760994b"],"san4_dem.pck":[830684,0,"d5835de772"]},"san":[1,2,3,4]};
   const bar = $('thanhTai').firstElementChild, chu = $('chuTai'), F0 = window.fetch.bind(window);
   const MEO = ['Giữ nút SÚT càng lâu thì bóng đi càng mạnh, nhưng giữ quá lâu bóng dễ bay vọt xà.', 'Bóng đang bay tới, bấm sẵn CHUYỀN để chuyền 1 chạm, bấm sẵn SÚT để vô lê hoặc đánh đầu.', 'Xoạc từ phía sau dễ bị thổi phạt. Hai thẻ vàng thành một thẻ đỏ, phải ra ngoài 1 phút.',
     'Bấm LỪA đúng lúc đối phương lao vào thì qua người dễ hơn.', 'Kéo cần về phía góc khung thành trước khi thả nút SÚT để chọn góc.', 'Đá biên, phạt góc: kéo cần xoay mũi tên, rồi bấm CHUYỀN hoặc BỔNG.', 'Đá luân lưu: khi làm thủ môn, kéo cần chọn hướng bay người trước lúc bóng được sút.', 'Giữ nút KHE lâu hơn để chọc khe xa hơn.'];
